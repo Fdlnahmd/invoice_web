@@ -8,25 +8,20 @@ on:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, linux, vps]
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Sync latest code
-        run: |
-          cd /home/fadlan/invoice_web
-          git fetch origin main
-          git reset --hard origin/main
-
-      - name: Build and restart containers
-        run: |
-          cd /home/fadlan/invoice_web
-          docker compose -p invoice-maker -f docker-compose.yml up -d --build --remove-orphans
-
-      - name: Check containers
-        run: |
-          cd /home/fadlan/invoice_web
-          docker compose -p invoice-maker -f docker-compose.yml ps
-
-      - name: Clean unused Docker images
-        run: |
-          docker image prune -f
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script: |
+            cd /home/fadlan/invoice_web
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose -p invoice-maker -f docker-compose.yml up -d --build --remove-orphans
+            docker compose -p invoice-maker -f docker-compose.yml ps
+            docker image prune -f
