@@ -750,8 +750,6 @@ body {
   font-weight: 700;
   font-size: 11pt;
   background-color: #fff;
-  display: inline-block;
-  min-width: 100px;
 }
 
 /* Noted Payment Box */
@@ -1143,4 +1141,81 @@ body {
     width: 100% !important;
     min-height: auto !important;
   }
+}
+
+/* ==========================================================================
+   TANDA TERIMA TUKAR FAKTUR STYLES
+   ========================================================================== */
+.tf-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11pt;
+  margin-bottom: 20px;
+}
+.tf-meta-table td {
+  padding: 4px 0;
+  vertical-align: top;
+}
+.tf-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  margin-bottom: 25px;
+}
+.tf-table th, .tf-table td {
+  border: 1px solid #111;
+  padding: 8px 10px;
+  font-size: 10.5pt;
+  vertical-align: middle;
+}
+.tf-table th {
+  font-weight: 700;
+  background-color: #f8f9fa;
+  text-align: left;
+}
+.tf-table th.text-center, .tf-table td.text-center {
+  text-align: center;
+}
+.tf-table th.text-right, .tf-table td.text-right {
+  text-align: right;
+}
+.tf-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 60px;
+  padding: 0 40px;
+}
+.tf-signature-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 200px;
+  font-size: 11pt;
+  font-weight: bold;
+}
+.tf-signature-line {
+  margin-top: 80px;
+  width: 100%;
+  border-bottom: 1px solid #111;
+  text-align: center;
+}
+
+/* History badges */
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.badge-invoice {
+  background-color: rgba(88, 86, 214, 0.15);
+  color: #5856d6;
+  border: 1px solid rgba(88, 86, 214, 0.3);
+}
+.badge-tf {
+  background-color: rgba(52, 199, 89, 0.15);
+  color: #34c759;
+  border: 1px solid rgba(52, 199, 89, 0.3);
 }

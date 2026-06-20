@@ -11,7 +11,7 @@
   <!-- FontAwesome for Dashboard Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Local Stylesheet -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=1.0.2">
   <!-- Client-side PDF Generator -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -46,6 +46,11 @@
           <input type="password" id="password" placeholder="Masukkan password..." required autocomplete="current-password">
         </div>
         <button type="submit" class="btn btn-primary btn-block">Masuk <i class="fa-solid fa-right-to-bracket"></i></button>
+        <div style="text-align: center; margin-top: 16px;">
+          <span style="font-size: 12px; color: var(--text-muted);">
+            Lupa password? Silakan hubungi Admin untuk melakukan reset kata sandi Anda.
+          </span>
+        </div>
       </form>
     </div>
   </div>
@@ -70,6 +75,10 @@
           <i class="fa-solid fa-file-invoice-dollar"></i>
           <span>Buat Invoice</span>
         </a>
+        <a href="#tukar-faktur" class="nav-item" id="nav-tukar-faktur">
+          <i class="fa-solid fa-file-signature"></i>
+          <span>Tukar Faktur</span>
+        </a>
         <a href="#history" class="nav-item" id="nav-history">
           <i class="fa-solid fa-history"></i>
           <span>Riwayat</span>
@@ -80,6 +89,9 @@
         </a>
       </nav>
       <div class="sidebar-footer">
+        <button id="btn-open-change-password" class="btn btn-secondary btn-block" style="margin-bottom: 8px; min-height: 38px; padding: 6px 12px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <i class="fa-solid fa-key"></i> <span>Ganti Password</span>
+        </button>
         <button id="btn-logout" class="btn btn-danger btn-block btn-logout">
           <i class="fa-solid fa-power-off"></i> <span>Keluar</span>
         </button>
@@ -92,6 +104,10 @@
         <i class="fa-solid fa-file-invoice-dollar"></i>
         <span>Invoice</span>
       </a>
+      <a href="#tukar-faktur" class="mobile-nav-item" id="m-nav-tukar-faktur">
+        <i class="fa-solid fa-file-signature"></i>
+        <span>Tukar Faktur</span>
+      </a>
       <a href="#history" class="mobile-nav-item" id="m-nav-history">
         <i class="fa-solid fa-history"></i>
         <span>Riwayat</span>
@@ -99,6 +115,10 @@
       <a href="#users" class="mobile-nav-item admin-only hide" id="m-nav-users">
         <i class="fa-solid fa-users-gear"></i>
         <span>User</span>
+      </a>
+      <a href="#password" class="mobile-nav-item" id="m-nav-change-password">
+        <i class="fa-solid fa-key"></i>
+        <span>Password</span>
       </a>
       <a href="#logout" class="mobile-nav-item btn-logout">
         <i class="fa-solid fa-power-off"></i>
@@ -380,6 +400,105 @@
         </div>
       </section>
 
+      <!-- ==================== SUB-VIEW 4: TUKAR FAKTUR MAKER ==================== -->
+      <section id="tukar-faktur-section" class="app-section hide">
+        <div class="section-header">
+          <h1>Tanda Terima Tukar Faktur</h1>
+          <p>Isi formulir untuk membuat tanda terima penyerahan faktur</p>
+        </div>
+
+        <!-- Android Mobile View Switcher Tabs (Only visible on Mobile) -->
+        <div class="mobile-tabs-container">
+          <button class="mobile-tab-btn active" id="tf-tab-btn-form">
+            <i class="fa-solid fa-edit"></i> Edit Data
+          </button>
+          <button class="mobile-tab-btn" id="tf-tab-btn-preview">
+            <i class="fa-solid fa-eye"></i> Preview Tanda Terima
+          </button>
+        </div>
+
+        <div class="maker-layout">
+          <!-- Left Panel: Form Input -->
+          <div class="editor-panel" id="tf-form-container">
+            <form id="tf-form" onsubmit="return false;">
+              
+              <!-- Block 1: Info Dokumen -->
+              <div class="form-card">
+                <h3><i class="fa-solid fa-circle-info"></i> Detail Dokumen</h3>
+                <div class="form-grid">
+                  <div class="form-group col-span-2">
+                    <label for="tf-outlet">Outlet <span class="required">*</span></label>
+                    <input type="text" id="tf-outlet" placeholder="Contoh: COVENTOWN BAYWALK" required>
+                  </div>
+                  <div class="form-group col-span-2">
+                    <label for="tf-address">Alamat <span class="required">*</span></label>
+                    <textarea id="tf-address" rows="3" placeholder="Contoh: Jl. Pluit Karang Ayu 1 No.B1..." required></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="tf-date">Tanggal Dokumen <span class="required">*</span></label>
+                    <input type="text" id="tf-date" placeholder="Contoh: 22 Juni 2026" required>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Block 2: Daftar Invoice -->
+              <div class="form-card">
+                <div class="card-header-flex">
+                  <h3><i class="fa-solid fa-list-check"></i> Daftar Invoice / Faktur</h3>
+                  <button type="button" class="btn btn-success btn-sm" id="tf-btn-add-row">
+                    <i class="fa-solid fa-plus"></i> Tambah Baris
+                  </button>
+                </div>
+                
+                <div class="items-editor-container">
+                  <table class="items-edit-table" id="tf-edit-table">
+                    <thead>
+                      <tr>
+                        <th>Tanggal & No. Invoice</th>
+                        <th width="140">Nominal (Rp)</th>
+                        <th width="140">Keterangan</th>
+                        <th width="50" class="text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tf-edit-tbody">
+                      <!-- Dynamic rows will go here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Form Actions -->
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="tf-btn-reset">
+                  <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+                <button type="button" class="btn btn-primary" id="tf-btn-save">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Tanda Terima
+                </button>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- Right Panel: Live Preview -->
+          <div class="preview-panel" id="tf-preview-container">
+            <div class="preview-header-sticky">
+              <h3><i class="fa-solid fa-file-invoice"></i> Live Preview</h3>
+              <button class="btn btn-danger" id="tf-btn-download-pdf">
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+              </button>
+            </div>
+            
+            <div class="invoice-container-wrapper">
+              <!-- Pixel Perfect Target Invoice Container -->
+              <div class="invoice-paper" id="tf-render-target">
+                <!-- Content injected dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== SUB-VIEW 2: HISTORY ==================== -->
       <section id="history-section" class="app-section hide">
         <div class="section-header">
@@ -410,9 +529,10 @@
             <table class="data-table" id="history-table">
               <thead>
                 <tr>
-                  <th>No. PO</th>
+                  <th>Jenis</th>
+                  <th>No. Dokumen / PO</th>
                   <th>Tanggal</th>
-                  <th>Penerima</th>
+                  <th>Penerima / Outlet</th>
                   <th>Grand Total</th>
                   <th>Dibuat Oleh</th>
                   <th>Tanggal Buat</th>
@@ -532,7 +652,66 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== VIEW MODAL: GANTI PASSWORD USER ==================== -->
+  <div id="change-password-modal" class="modal-overlay hide">
+    <div class="modal-content dialog-content" style="max-width: 420px; animation: modalScaleUp 0.2s ease forwards;">
+      <div class="modal-header" style="background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); padding: 14px 20px;">
+        <h2 style="font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; color: var(--text-main);">Ganti Password Anda</h2>
+      </div>
+      <div class="modal-body" style="background-color: var(--bg-card); padding: 20px; color: var(--text-main); font-size: 14px; line-height: 1.5; border-bottom: 1px solid var(--border-color);">
+        <form id="change-password-form" onsubmit="return false;">
+          <div class="form-group">
+            <label for="cp-old-password"><i class="fa-solid fa-lock"></i> Kata Sandi Lama <span class="required">*</span></label>
+            <input type="password" id="cp-old-password" placeholder="Masukkan kata sandi lama..." required autocomplete="current-password">
+          </div>
+          <div class="form-group">
+            <label for="cp-new-password"><i class="fa-solid fa-key"></i> Kata Sandi Baru <span class="required">*</span></label>
+            <input type="password" id="cp-new-password" placeholder="Masukkan kata sandi baru..." required autocomplete="new-password">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="cp-confirm-password"><i class="fa-solid fa-check-double"></i> Konfirmasi Kata Sandi Baru <span class="required">*</span></label>
+            <input type="password" id="cp-confirm-password" placeholder="Konfirmasi kata sandi baru..." required autocomplete="new-password">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" style="padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; background-color: var(--bg-sidebar); border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg);">
+        <button class="btn btn-secondary btn-sm" id="cp-btn-cancel" style="min-height: 36px; padding: 6px 16px;">Batal</button>
+        <button class="btn btn-primary btn-sm" id="cp-btn-save" style="min-height: 36px; padding: 6px 16px;">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW MODAL: ADMIN GANTI PASSWORD USER LAIN ==================== -->
+  <div id="admin-change-password-modal" class="modal-overlay hide">
+    <div class="modal-content dialog-content" style="max-width: 420px; animation: modalScaleUp 0.2s ease forwards;">
+      <div class="modal-header" style="background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); padding: 14px 20px;">
+        <h2 style="font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; color: var(--text-main);">Ganti Password User</h2>
+      </div>
+      <div class="modal-body" style="background-color: var(--bg-card); padding: 20px; color: var(--text-main); font-size: 14px; line-height: 1.5; border-bottom: 1px solid var(--border-color);">
+        <form id="admin-change-password-form" onsubmit="return false;">
+          <input type="hidden" id="acp-user-id">
+          <div class="form-group">
+            <label style="color:var(--text-muted); font-size:12px; margin-bottom: 8px;">Mengubah kata sandi untuk user: <strong id="acp-username" style="color:var(--warning-color);">username</strong></label>
+          </div>
+          <div class="form-group">
+            <label for="acp-new-password"><i class="fa-solid fa-key"></i> Kata Sandi Baru <span class="required">*</span></label>
+            <input type="password" id="acp-new-password" placeholder="Masukkan kata sandi baru..." required autocomplete="new-password">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="acp-confirm-password"><i class="fa-solid fa-check-double"></i> Konfirmasi Kata Sandi Baru <span class="required">*</span></label>
+            <input type="password" id="acp-confirm-password" placeholder="Konfirmasi kata sandi baru..." required autocomplete="new-password">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" style="padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; background-color: var(--bg-sidebar); border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg);">
+        <button class="btn btn-secondary btn-sm" id="acp-btn-cancel" style="min-height: 36px; padding: 6px 16px;">Batal</button>
+        <button class="btn btn-primary btn-sm" id="acp-btn-save" style="min-height: 36px; padding: 6px 16px;">Simpan</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Local Script -->
-  <script src="app.js"></script>
+  <script src="app.js?v=1.0.2"></script>
 </body>
 </html>

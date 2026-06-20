@@ -67,6 +67,13 @@ initDB();
 // Middleware
 app.use(express.json());
 app.use(cookieParser());
+
+// Disable caching for SPA to ensure clients get the latest version
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Authentication Middleware
@@ -167,8 +174,14 @@ app.post('/api/invoices', authenticateToken, (req, res) => {
   const invoiceData = req.body;
   
   // Basic validation
-  if (!invoiceData.poNo || !invoiceData.date || !invoiceData.to) {
-    return res.status(400).json({ message: 'Nomor PO, Tanggal, dan Penerima harus diisi.' });
+  if (invoiceData.docType === 'tukar_faktur') {
+    if (!invoiceData.outlet || !invoiceData.date) {
+      return res.status(400).json({ message: 'Outlet dan Tanggal harus diisi.' });
+    }
+  } else {
+    if (!invoiceData.poNo || !invoiceData.date || !invoiceData.to) {
+      return res.status(400).json({ message: 'Nomor PO, Tanggal, dan Penerima harus diisi.' });
+    }
   }
 
   const db = readDB();
@@ -271,6 +284,56 @@ app.delete('/api/users/:id', authenticateToken, requireAdmin, (req, res) => {
   writeDB(db);
 
   res.json({ message: 'User berhasil dihapus.' });
+});
+
+// Change Own Password (Any Authenticated User)
+app.post('/api/auth/change-password', authenticateToken, (req, res) => {
+  const { oldPassword, newPassword } = req.body;
+  
+  if (!oldPassword || !newPassword) {
+    return res.status(400).json({ message: 'Kata sandi lama dan baru wajib diisi.' });
+  }
+
+  const db = readDB();
+  const user = db.users.find(u => u.id === req.user.userId || u.username === req.user.username);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User tidak ditemukan.' });
+  }
+
+  // Verifikasi kata sandi lama
+  if (!bcrypt.compareSync(oldPassword, user.passwordHash)) {
+    return res.status(400).json({ message: 'Kata sandi lama salah.' });
+  }
+
+  // Update hash kata sandi baru
+  user.passwordHash = bcrypt.hashSync(newPassword, 10);
+  writeDB(db);
+
+  res.json({ message: 'Kata sandi Anda berhasil diubah.' });
+});
+
+// Change Other User's Password (Admin Only)
+app.post('/api/users/:id/change-password', authenticateToken, requireAdmin, (req, res) => {
+  const { id } = req.params;
+  const { newPassword } = req.body;
+
+  if (!newPassword) {
+    return res.status(400).json({ message: 'Kata sandi baru wajib diisi.' });
+  }
+
+  const db = readDB();
+  const user = db.users.find(u => u.id === id);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User tidak ditemukan.' });
+  }
+
+  // Update hash kata sandi baru
+  user.passwordHash = bcrypt.hashSync(newPassword, 10);
+  writeDB(db);
+
+  res.json({ message: `Kata sandi untuk user "${user.username}" berhasil diubah.` });
 });
 
 // Serve frontend SPA routing

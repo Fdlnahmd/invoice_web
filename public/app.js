@@ -1,6 +1,7 @@
 // Global App State
 let currentUser = null;
 let invoiceItems = []; // Start completely empty for manual input
+let tfItems = []; // Tukar Faktur items list
 let savedInvoices = [];
 
 // Dynamic Columns layout state
@@ -256,6 +257,13 @@ function handleRoute() {
 
   const hash = window.location.hash || '#maker';
   
+  if (hash === '#password') {
+    openChangePasswordModal();
+    // Kembalikan hash ke halaman sebelumnya agar tidak terjebak di hash #password
+    window.history.back();
+    return;
+  }
+  
   // Hide all sections
   document.querySelectorAll('.app-section').forEach(sec => sec.classList.add('hide'));
   document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
@@ -266,6 +274,11 @@ function handleRoute() {
     document.getElementById('nav-maker').classList.add('active');
     document.getElementById('m-nav-maker').classList.add('active');
     updateLivePreview();
+  } else if (hash === '#tukar-faktur') {
+    document.getElementById('tukar-faktur-section').classList.remove('hide');
+    document.getElementById('nav-tukar-faktur').classList.add('active');
+    document.getElementById('m-nav-tukar-faktur').classList.add('active');
+    updateTfPreview();
   } else if (hash === '#history') {
     document.getElementById('history-section').classList.remove('hide');
     document.getElementById('nav-history').classList.add('active');
@@ -729,6 +742,7 @@ function renderHistoryTable() {
   let filtered = savedInvoices.filter(inv => {
     return (inv.poNo || '').toLowerCase().includes(searchVal) ||
            (inv.to || '').toLowerCase().includes(searchVal) ||
+           (inv.outlet || '').toLowerCase().includes(searchVal) ||
            (inv.docNo || '').toLowerCase().includes(searchVal);
   });
   
@@ -749,19 +763,35 @@ function renderHistoryTable() {
   document.getElementById('history-table').classList.remove('hide');
   
   filtered.forEach(inv => {
-    // Compute total sum of invoice items
-    let totalItems = 0;
-    (inv.items || []).forEach(it => {
-      totalItems += ((it.qty || 0) * (it.price || 0));
-    });
-    
-    // Parse discount
-    let discountVal = 0;
-    if (inv.discount !== '-' && inv.discount !== '') {
-      const parsed = parseNumber(inv.discount);
-      if (!isNaN(parsed)) discountVal = parsed;
+    let jenisBadge = '';
+    let docNumber = '';
+    let recipientName = '';
+    let displayTotal = 0;
+
+    if (inv.docType === 'tukar_faktur') {
+      jenisBadge = '<span class="badge badge-tf">Tukar Faktur</span>';
+      docNumber = 'Tukar Faktur';
+      recipientName = inv.outlet;
+      displayTotal = inv.totalNominal || 0;
+    } else {
+      jenisBadge = '<span class="badge badge-invoice">Invoice</span>';
+      docNumber = inv.poNo || '-';
+      recipientName = inv.to || '-';
+      
+      // Compute total sum of invoice items
+      let totalItems = 0;
+      (inv.items || []).forEach(it => {
+        totalItems += ((it.qty || 0) * (it.price || 0));
+      });
+      
+      // Parse discount
+      let discountVal = 0;
+      if (inv.discount !== '-' && inv.discount !== '') {
+        const parsed = parseNumber(inv.discount);
+        if (!isNaN(parsed)) discountVal = parsed;
+      }
+      displayTotal = totalItems + (inv.shipping || 0) - discountVal;
     }
-    const grandTotal = totalItems + (inv.shipping || 0) - discountVal;
     
     const formattedCreated = new Date(inv.createdAt).toLocaleString('id-ID', {
       day: 'numeric',
@@ -773,10 +803,11 @@ function renderHistoryTable() {
     
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td class="bold-text">${inv.poNo}</td>
+      <td>${jenisBadge}</td>
+      <td class="bold-text">${docNumber}</td>
       <td>${inv.date}</td>
-      <td>${inv.to}</td>
-      <td class="bold-text">Rp ${formatRupiah(grandTotal)}</td>
+      <td>${recipientName}</td>
+      <td class="bold-text">Rp ${formatRupiah(displayTotal)}</td>
       <td>${inv.createdBy || '-'}</td>
       <td style="font-size: 12px; color: var(--text-muted);">${formattedCreated}</td>
       <td>
@@ -840,10 +871,18 @@ function showInvoiceModal(inv) {
   const target = document.getElementById('modal-invoice-render-target');
   
   // Save ID to modal button for download hook
-  document.getElementById('modal-btn-download').dataset.poNo = inv.poNo || 'invoice';
+  document.getElementById('modal-btn-download').dataset.poNo = inv.docType === 'tukar_faktur'
+    ? `tukar_faktur_${inv.outlet.replace(/\s+/g, '_')}`
+    : (inv.poNo || 'invoice');
   
   // Populate target
   target.innerHTML = '';
+
+  if (inv.docType === 'tukar_faktur') {
+    renderTukarFakturPreview(inv, target);
+    modal.classList.remove('hide');
+    return;
+  }
   
   // Get saved columns configuration or use default fallback if it's legacy data
   const cols = inv.tableColumns || [
@@ -1309,15 +1348,34 @@ function renderUsersTable(users) {
       </td>
       <td>${formattedDate}</td>
       <td class="text-center">
-        ${user.username === 'admin' 
-          ? `<span style="font-size: 11px; color: var(--text-placeholder);">Bawaan</span>` 
-          : `<button class="btn btn-danger btn-sm btn-delete-user" data-id="${user.id}" style="min-height: 32px; padding: 4px 8px;">
-               <i class="fa-solid fa-user-minus"></i>
-             </button>`
-        }
+        <div class="table-actions">
+          <button class="btn btn-secondary btn-sm btn-change-password-user" data-id="${user.id}" data-username="${user.username}" title="Ganti Password" style="min-height: 32px; padding: 4px 8px;">
+            <i class="fa-solid fa-key"></i>
+          </button>
+          ${user.username === 'admin' 
+            ? '' 
+            : `<button class="btn btn-danger btn-sm btn-delete-user" data-id="${user.id}" title="Hapus User" style="min-height: 32px; padding: 4px 8px;">
+                 <i class="fa-solid fa-user-minus"></i>
+               </button>`
+          }
+        </div>
       </td>
     `;
     tbody.appendChild(tr);
+  });
+  
+  // Hook change password buttons
+  tbody.querySelectorAll('.btn-change-password-user').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const id = e.currentTarget.dataset.id;
+      const username = e.currentTarget.dataset.username;
+      
+      document.getElementById('acp-user-id').value = id;
+      document.getElementById('acp-username').textContent = username;
+      document.getElementById('acp-new-password').value = '';
+      document.getElementById('acp-confirm-password').value = '';
+      document.getElementById('admin-change-password-modal').classList.remove('hide');
+    });
   });
   
   // Hook delete buttons
@@ -1406,19 +1464,419 @@ tabBtnPreview.addEventListener('click', () => {
 });
 
 // ==========================================================================
+// CHANGE PASSWORD HANDLERS
+// ==========================================================================
+function openChangePasswordModal() {
+  document.getElementById('cp-old-password').value = '';
+  document.getElementById('cp-new-password').value = '';
+  document.getElementById('cp-confirm-password').value = '';
+  document.getElementById('change-password-modal').classList.remove('hide');
+}
+
+// Open from desktop sidebar
+document.getElementById('btn-open-change-password').addEventListener('click', () => {
+  openChangePasswordModal();
+});
+
+// Close own password modal
+document.getElementById('cp-btn-cancel').addEventListener('click', () => {
+  document.getElementById('change-password-modal').classList.add('hide');
+});
+
+// Submit own password change
+document.getElementById('cp-btn-save').addEventListener('click', async () => {
+  const oldPassword = document.getElementById('cp-old-password').value;
+  const newPassword = document.getElementById('cp-new-password').value;
+  const confirmPassword = document.getElementById('cp-confirm-password').value;
+
+  if (!oldPassword || !newPassword || !confirmPassword) {
+    showToast('Semua kolom wajib diisi.', 'danger');
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showToast('Konfirmasi kata sandi baru tidak cocok.', 'danger');
+    return;
+  }
+
+  showLoading(true);
+  try {
+    const res = await fetch('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldPassword, newPassword })
+    });
+    const data = await res.json();
+    showLoading(false);
+
+    if (res.status === 200) {
+      showToast(data.message || 'Kata sandi Anda berhasil diubah.');
+      document.getElementById('change-password-modal').classList.add('hide');
+    } else {
+      showToast(data.message || 'Gagal mengubah kata sandi.', 'danger');
+    }
+  } catch (err) {
+    showLoading(false);
+    console.error('Error changing password:', err);
+    showToast('Koneksi server gagal.', 'danger');
+  }
+});
+
+// Admin Close Change Password Modal for other users
+document.getElementById('acp-btn-cancel').addEventListener('click', () => {
+  document.getElementById('admin-change-password-modal').classList.add('hide');
+});
+
+// Admin Save Change Password Modal for other users
+document.getElementById('acp-btn-save').addEventListener('click', async () => {
+  const id = document.getElementById('acp-user-id').value;
+  const newPassword = document.getElementById('acp-new-password').value;
+  const confirmPassword = document.getElementById('acp-confirm-password').value;
+
+  if (!newPassword || !confirmPassword) {
+    showToast('Semua kolom wajib diisi.', 'danger');
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showToast('Konfirmasi kata sandi baru tidak cocok.', 'danger');
+    return;
+  }
+
+  showLoading(true);
+  try {
+    const res = await fetch(`/api/users/${id}/change-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newPassword })
+    });
+    const data = await res.json();
+    showLoading(false);
+
+    if (res.status === 200) {
+      showToast(data.message || 'Kata sandi user berhasil diubah.');
+      document.getElementById('admin-change-password-modal').classList.add('hide');
+      loadUsers(); // Reload user list
+    } else {
+      showToast(data.message || 'Gagal mengubah kata sandi.', 'danger');
+    }
+  } catch (err) {
+    showLoading(false);
+    console.error('Error admin changing password:', err);
+    showToast('Koneksi server gagal.', 'danger');
+  }
+});
+
+// Close modals on clicking backdrop
+document.getElementById('change-password-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'change-password-modal') {
+    document.getElementById('change-password-modal').classList.add('hide');
+  }
+});
+document.getElementById('admin-change-password-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'admin-change-password-modal') {
+    document.getElementById('admin-change-password-modal').classList.add('hide');
+  }
+});
+
+// ==========================================================================
+// TANDA TERIMA TUKAR FAKTUR HANDLERS
+// ==========================================================================
+function setDefaultTfDate() {
+  document.getElementById('tf-outlet').value = '';
+  document.getElementById('tf-address').value = '';
+  
+  const now = new Date();
+  const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const formattedDate = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('tf-date').value = formattedDate;
+}
+
+function renderTfEditRows() {
+  const tbody = document.getElementById('tf-edit-tbody');
+  tbody.innerHTML = '';
+  
+  if (tfItems.length === 0) {
+    tfItems.push({ invoiceInfo: '', nominal: 0, notes: '' });
+  }
+  
+  tfItems.forEach((item, index) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <input type="text" class="tf-input-info" data-index="${index}" placeholder="Contoh: 06 Juni 2026 - INV/ABE/10319" value="${item.invoiceInfo || ''}">
+      </td>
+      <td>
+        <input type="number" class="tf-input-nominal" data-index="${index}" placeholder="7140000" value="${item.nominal || ''}">
+      </td>
+      <td>
+        <input type="text" class="tf-input-notes" data-index="${index}" placeholder="Lunas / Keterangan..." value="${item.notes || ''}">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm tf-btn-delete-row" data-index="${index}" style="min-height:32px; padding:4px 8px;">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  // Hook inputs
+  tbody.querySelectorAll('.tf-input-info').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      tfItems[idx].invoiceInfo = e.target.value;
+      updateTfPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.tf-input-nominal').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      tfItems[idx].nominal = parseFloat(e.target.value) || 0;
+      updateTfPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.tf-input-notes').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      tfItems[idx].notes = e.target.value;
+      updateTfPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.tf-btn-delete-row').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const idx = parseInt(e.currentTarget.dataset.index);
+      tfItems.splice(idx, 1);
+      renderTfEditRows();
+      updateTfPreview();
+    });
+  });
+}
+
+function renderTukarFakturPreview(doc, target) {
+  const outlet = doc.outlet || '';
+  const address = doc.address || '';
+  const dateVal = doc.date || '';
+  
+  let totalNominal = 0;
+  let rowsHtml = '';
+  const minRows = 4;
+  const items = doc.items || [];
+  
+  const totalRowsCount = Math.max(items.length, minRows);
+  for (let i = 0; i < totalRowsCount; i++) {
+    const item = items[i];
+    const indexStr = i + 1;
+    if (item && (item.invoiceInfo || item.nominal || item.notes)) {
+      totalNominal += (item.nominal || 0);
+      rowsHtml += `
+        <tr>
+          <td class="text-center">${indexStr}</td>
+          <td>${item.invoiceInfo || '&nbsp;'}</td>
+          <td class="text-right bold-text">${item.nominal > 0 ? formatRupiah(item.nominal) : '0'}</td>
+          <td>${item.notes || '&nbsp;'}</td>
+        </tr>
+      `;
+    } else {
+      rowsHtml += `
+        <tr>
+          <td class="text-center">${indexStr}</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+      `;
+    }
+  }
+  
+  target.innerHTML = `
+    <h2 style="font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; text-align: center; color: #111; margin-top: 10px; margin-bottom: 25px; letter-spacing: 1px;">TANDA TERIMA TUKAR FAKTUR</h2>
+    
+    <table class="tf-meta-table">
+      <tr>
+        <td style="width: 12%; font-weight: bold; color: #222;">Outlet</td>
+        <td style="width: 2%; font-weight: bold; color: #222;">:</td>
+        <td style="width: 50%; font-weight: bold; color: #111;">${outlet.toUpperCase()}</td>
+        <td style="width: 12%; font-weight: bold; color: #222; text-align: right;">Tanggal</td>
+        <td style="width: 2%; font-weight: bold; color: #222; text-align: center;">:</td>
+        <td style="width: 22%; font-weight: bold; color: #111; text-align: right;">${dateVal}</td>
+      </tr>
+      <tr>
+        <td style="font-weight: bold; color: #222; padding-top: 8px;">Alamat</td>
+        <td style="font-weight: bold; color: #222; padding-top: 8px;">:</td>
+        <td colspan="4" style="color: #444; line-height: 1.4; padding-top: 8px;">${address}</td>
+      </tr>
+    </table>
+    
+    <table class="tf-table">
+      <thead>
+        <tr>
+          <th class="text-center" style="width: 8%;">No</th>
+          <th style="width: 52%;">Tanggal & No. Invoice</th>
+          <th class="text-right" style="width: 22%;">Nominal</th>
+          <th style="width: 18%;">Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+        <tr style="background-color: #f8f9fa;">
+          <td colspan="2" class="text-center bold-text" style="font-size: 11pt;">Amount</td>
+          <td class="text-right bold-text" style="font-size: 11pt; color: #111;">Rp ${formatRupiah(totalNominal)}</td>
+          <td>&nbsp;</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <div class="tf-signatures" style="margin-top: auto; margin-bottom: 20px;">
+      <div class="tf-signature-col">
+        <span>Menyerahkan,</span>
+        <div class="tf-signature-line"></div>
+      </div>
+      <div class="tf-signature-col">
+        <span>Penerima,</span>
+        <div class="tf-signature-line"></div>
+      </div>
+    </div>
+  `;
+}
+
+function updateTfPreview() {
+  const doc = {
+    outlet: document.getElementById('tf-outlet').value,
+    address: document.getElementById('tf-address').value,
+    date: document.getElementById('tf-date').value,
+    items: tfItems
+  };
+  renderTukarFakturPreview(doc, document.getElementById('tf-render-target'));
+}
+
+// ==========================================================================
 // PAGE INITIALIZATION
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
   // Set default dates (empty slate)
   setDefaultDates();
+  setDefaultTfDate();
   
   // Render initial items table (starts empty)
   renderEditItemsTable();
+  renderTfEditRows();
   
   // Hook dynamic input event delegation for the entire form to enable true real-time preview
   document.getElementById('invoice-form').addEventListener('input', () => {
     updateLivePreview();
   });
+  
+  document.getElementById('tf-form').addEventListener('input', () => {
+    updateTfPreview();
+  });
+
+  // Add Row Button Listener
+  document.getElementById('tf-btn-add-row').addEventListener('click', () => {
+    tfItems.push({ invoiceInfo: '', nominal: 0, notes: '' });
+    renderTfEditRows();
+    updateTfPreview();
+  });
+
+  // Reset Button Listener
+  document.getElementById('tf-btn-reset').addEventListener('click', async () => {
+    const confirmed = await showCustomConfirm('Reset Form', 'Apakah Anda yakin ingin mengosongkan seluruh form Tukar Faktur ini?');
+    if (confirmed) {
+      document.getElementById('tf-form').reset();
+      setDefaultTfDate();
+      tfItems = [{ invoiceInfo: '', nominal: 0, notes: '' }];
+      renderTfEditRows();
+      updateTfPreview();
+      showToast('Form berhasil dikosongkan.');
+    }
+  });
+
+  // Save Button Listener
+  document.getElementById('tf-btn-save').addEventListener('click', async () => {
+    const outlet = document.getElementById('tf-outlet').value.trim();
+    const address = document.getElementById('tf-address').value.trim();
+    const dateVal = document.getElementById('tf-date').value.trim();
+    
+    if (!outlet || !address || !dateVal) {
+      showToast('Mohon lengkapi kolom wajib (*): Outlet, Alamat, dan Tanggal.', 'danger');
+      return;
+    }
+    
+    let totalNominal = 0;
+    const activeItems = tfItems.filter(item => item.invoiceInfo || item.nominal || item.notes);
+    activeItems.forEach(item => {
+      totalNominal += (item.nominal || 0);
+    });
+    
+    const docData = {
+      docType: 'tukar_faktur',
+      outlet,
+      address,
+      date: dateVal,
+      items: activeItems,
+      totalNominal
+    };
+    
+    showLoading(true);
+    try {
+      const res = await fetch('/api/invoices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(docData)
+      });
+      const data = await res.json();
+      showLoading(false);
+      
+      if (res.status === 201) {
+        showToast(data.message || 'Tanda terima berhasil disimpan.');
+        
+        // Reset form and variables
+        document.getElementById('tf-form').reset();
+        setDefaultTfDate();
+        tfItems = [];
+        renderTfEditRows();
+        
+        window.location.hash = '#history';
+      } else {
+        showToast(data.message || 'Gagal menyimpan.', 'danger');
+      }
+    } catch (err) {
+      showLoading(false);
+      console.error('Error saving Tukar Faktur:', err);
+      showToast('Koneksi server gagal.', 'danger');
+    }
+  });
+
+  // Download PDF Listener
+  document.getElementById('tf-btn-download-pdf').addEventListener('click', () => {
+    const element = document.getElementById('tf-render-target');
+    const outlet = document.getElementById('tf-outlet').value.trim() || 'outlet';
+    const filename = `tukar_faktur_${outlet.replace(/\s+/g, '_')}`;
+    downloadPDF(element, filename);
+  });
+
+  // Mobile Switcher Tabs
+  const tfTabBtnForm = document.getElementById('tf-tab-btn-form');
+  const tfTabBtnPreview = document.getElementById('tf-tab-btn-preview');
+  const tfLayout = document.querySelector('#tukar-faktur-section .maker-layout');
+
+  if (tfTabBtnForm && tfTabBtnPreview) {
+    tfTabBtnForm.addEventListener('click', () => {
+      tfTabBtnForm.classList.add('active');
+      tfTabBtnPreview.classList.remove('active');
+      tfLayout.classList.remove('show-preview');
+    });
+
+    tfTabBtnPreview.addEventListener('click', () => {
+      tfTabBtnPreview.classList.add('active');
+      tfTabBtnForm.classList.remove('active');
+      tfLayout.classList.add('show-preview');
+      updateTfPreview();
+    });
+  }
   
   // Check session cookie
   const authenticated = await checkAuth();
