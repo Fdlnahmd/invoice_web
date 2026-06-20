@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAP Invoice Maker</title>
+  <!-- Google Fonts for premium UI and Invoice design -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <!-- FontAwesome for Dashboard Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Local Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Client-side PDF Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hide"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading" class="loading-overlay hide">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- ==================== VIEW 1: LOGIN ==================== -->
+  <div id="login-view" class="view-container login-page">
+    <div class="login-card">
+      <div class="login-logo" style="background-color: white; padding: 10px; border-radius: var(--radius-md); display: flex; justify-content: center; align-items: center; margin-bottom: 24px; box-shadow: var(--shadow-sm);">
+        <img src="logo.png" alt="KAP Logo" style="max-height: 48px; object-fit: contain;">
+      </div>
+      <h2>Selamat Datang</h2>
+      <p>Silakan masuk untuk mengelola invoice</p>
+      
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username"><i class="fa-solid fa-user"></i> Username</label>
+          <input type="text" id="username" placeholder="Masukkan username..." required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+          <input type="password" id="password" placeholder="Masukkan password..." required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Masuk <i class="fa-solid fa-right-to-bracket"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CORE APP LAYOUT ==================== -->
+  <div id="app-view" class="view-container app-layout hide">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand" style="background-color: white; padding: 8px; border-radius: var(--radius-sm); display: flex; justify-content: center; align-items: center; margin-bottom: 32px; box-shadow: var(--shadow-sm);">
+        <img src="logo.png" alt="KAP Logo" style="max-height: 38px; object-fit: contain;">
+      </div>
+      <div class="sidebar-user">
+        <div class="avatar"><i class="fa-solid fa-circle-user"></i></div>
+        <div class="user-info">
+          <span class="username" id="user-display-name">Admin</span>
+          <span class="role" id="user-display-role">admin</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#maker" class="nav-item active" id="nav-maker">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>Buat Invoice</span>
+        </a>
+        <a href="#history" class="nav-item" id="nav-history">
+          <i class="fa-solid fa-history"></i>
+          <span>Riwayat</span>
+        </a>
+        <a href="#users" class="nav-item admin-only hide" id="nav-users">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Kelola User</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="btn-logout" class="btn btn-danger btn-block btn-logout">
+          <i class="fa-solid fa-power-off"></i> <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Bottom Navigation (Visible on Mobile only) -->
+    <nav class="mobile-nav">
+      <a href="#maker" class="mobile-nav-item active" id="m-nav-maker">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+        <span>Invoice</span>
+      </a>
+      <a href="#history" class="mobile-nav-item" id="m-nav-history">
+        <i class="fa-solid fa-history"></i>
+        <span>Riwayat</span>
+      </a>
+      <a href="#users" class="mobile-nav-item admin-only hide" id="m-nav-users">
+        <i class="fa-solid fa-users-gear"></i>
+        <span>User</span>
+      </a>
+      <a href="#logout" class="mobile-nav-item btn-logout">
+        <i class="fa-solid fa-power-off"></i>
+        <span>Keluar</span>
+      </a>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- ==================== SUB-VIEW 1: INVOICE MAKER ==================== -->
+      <section id="maker-section" class="app-section">
+        <div class="section-header">
+          <h1>Pembuat Invoice</h1>
+          <p>Isi formulir untuk memperbarui live preview di sebelah kanan</p>
+        </div>
+
+        <!-- Android Mobile View Switcher Tabs (Only visible on Mobile) -->
+        <div class="mobile-tabs-container">
+          <button class="mobile-tab-btn active" id="tab-btn-form">
+            <i class="fa-solid fa-edit"></i> Edit Data
+          </button>
+          <button class="mobile-tab-btn" id="tab-btn-preview">
+            <i class="fa-solid fa-eye"></i> Preview Invoice
+          </button>
+        </div>
+
+        <div class="maker-layout">
+          <!-- Left Panel: Form Input -->
+          <div class="editor-panel" id="maker-form-container">
+            <form id="invoice-form" onsubmit="return false;">
+              
+              <!-- Block 1: Info Dokumen -->
+              <div class="form-card">
+                <h3><i class="fa-solid fa-circle-info"></i> Detail Dokumen</h3>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="f-po-no">Po No. <span class="required">*</span></label>
+                    <input type="text" id="f-po-no" placeholder="Contoh: 21/16/06/2026" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="f-date">Tanggal Invoice <span class="required">*</span></label>
+                    <input type="text" id="f-date" placeholder="Contoh: 16 Juni 2026" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="f-doc-no">Doc. No. <span class="required">*</span></label>
+                    <input type="text" id="f-doc-no" placeholder="Contoh: 16 Juni 2026" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="f-cost-center">Cost Center</label>
+                    <input type="text" id="f-cost-center" placeholder="Contoh: Korek Api Printing">
+                  </div>
+                  <div class="form-group">
+                    <label for="f-contact-us">Contact us</label>
+                    <input type="text" id="f-contact-us" placeholder="Contoh: +62 812-xxx">
+                  </div>
+                  <div class="form-group">
+                    <label for="f-delivery">Delivery</label>
+                    <input type="text" id="f-delivery" placeholder="Contoh: Kurir / Cargo">
+                  </div>
+                  <div class="form-group col-span-2">
+                    <label for="f-terms-info">Terms Info</label>
+                    <input type="text" id="f-terms-info" placeholder="Contoh: COD / Transfer Bank">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Block 2: Penerima (To) -->
+              <div class="form-card">
+                <h3><i class="fa-solid fa-user-tie"></i> Penerima (Tujuan)</h3>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="f-to">To (Nama Penerima) <span class="required">*</span></label>
+                    <input type="text" id="f-to" placeholder="Contoh: Bpk. Roni" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="f-phone">Phone</label>
+                    <input type="text" id="f-phone" placeholder="Contoh: 082132333288">
+                  </div>
+                  <div class="form-group col-span-2">
+                    <label for="f-address">Alamat</label>
+                    <textarea id="f-address" rows="3" placeholder="Contoh: Subi private lounge lower ground - sari pacific hotel (jakarta)"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Block 3: Items Table -->
+              <div class="form-card">
+                <div class="card-header-flex">
+                  <h3><i class="fa-solid fa-list-check"></i> Daftar Item</h3>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-column">
+                      <i class="fa-solid fa-table-columns"></i> Kolom Baru
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm" id="btn-add-item">
+                      <i class="fa-solid fa-plus"></i> Tambah Item
+                    </button>
+                  </div>
+                </div>
+                <div class="items-editor-container">
+                  <table class="items-edit-table" id="items-edit-table">
+                    <thead id="items-edit-thead">
+                      <!-- Dynamic headers go here -->
+                    </thead>
+                    <tbody id="items-edit-tbody">
+                      <!-- Dynamic rows go here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Block 4: Pengiriman & Diskon & Note -->
+              <div class="form-card">
+                <h3><i class="fa-solid fa-calculator"></i> Biaya Tambahan & Catatan</h3>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="f-shipping">Pengiriman (Rp)</label>
+                    <input type="number" id="f-shipping" min="0" value="0">
+                  </div>
+                  <div class="form-group">
+                    <label for="f-discount">Disc (Rp / Tekstual)</label>
+                    <input type="text" id="f-discount" placeholder="Contoh: 10000 atau -" value="-">
+                  </div>
+                  <div class="form-group col-span-2">
+                    <label for="f-notes">Catatan Pembayaran (Noted)</label>
+                    <textarea id="f-notes" rows="2" placeholder="Catatan di bawah invoice..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Form Buttons -->
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="btn-reset-form">
+                  <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+                <button type="button" class="btn btn-primary" id="btn-save-invoice">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Invoice
+                </button>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- Right Panel: Live Preview -->
+          <div class="preview-panel" id="maker-preview-container">
+            <div class="preview-header-sticky">
+              <h3><i class="fa-solid fa-file-invoice"></i> Live Preview</h3>
+              <button class="btn btn-danger" id="btn-download-pdf">
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+              </button>
+            </div>
+            
+            <div class="invoice-container-wrapper">
+              <!-- Pixel Perfect Target Invoice Container -->
+              <div class="invoice-paper" id="invoice-render-target">
+                
+                <!-- Main Header -->
+                <div class="invoice-header">
+                  <!-- Logo Section -->
+                  <div class="invoice-logo-section">
+                    <img src="logo.png" alt="KAP Logo" style="max-height: 55px; max-width: 180px; object-fit: contain;">
+                  </div>
+                  
+                  <!-- Title and PO -->
+                  <div class="invoice-title-section">
+                    <h1>INVOICE</h1>
+                    <div class="po-number-box">
+                      <span class="label">Po No.</span>
+                      <span class="separator">:</span>
+                      <span class="value" id="p-po-no">21/16/06/2026</span>
+                    </div>
+                    <div class="invoice-date-box">
+                      <span class="value" id="p-invoice-date">Date : 16 Juni 2026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Info Cards Grid (Left block & Right block) -->
+                <div class="invoice-info-grid">
+                  <!-- Left Metadata Block -->
+                  <div class="info-card-left">
+                    <table class="meta-table">
+                      <tr>
+                        <td width="30%">Doc. No.</td>
+                        <td width="5%">:</td>
+                        <td id="p-doc-no">16 Juni 2026</td>
+                      </tr>
+                      <tr>
+                        <td>Cost Center</td>
+                        <td>:</td>
+                        <td id="p-cost-center" class="bold-text">Korek Api Printing</td>
+                      </tr>
+                      <tr>
+                        <td>Contact us</td>
+                        <td>:</td>
+                        <td id="p-contact-us">-</td>
+                      </tr>
+                      <tr>
+                        <td>Delivery</td>
+                        <td>:</td>
+                        <td id="p-delivery">-</td>
+                      </tr>
+                      <tr>
+                        <td>Terms Info</td>
+                        <td>:</td>
+                        <td id="p-terms-info">-</td>
+                      </tr>
+                    </table>
+                  </div>
+
+                  <!-- Right Recipient Block -->
+                  <div class="info-card-right">
+                    <table class="recipient-table">
+                      <tr>
+                        <td width="20%">To</td>
+                        <td width="5%">:</td>
+                        <td id="p-to" class="bold-text">Bpk. Roni</td>
+                      </tr>
+                      <tr>
+                        <td>Phone</td>
+                        <td>:</td>
+                        <td id="p-phone">082132333288</td>
+                      </tr>
+                      <tr>
+                        <td valign="top">Alamat</td>
+                        <td valign="top">:</td>
+                        <td id="p-address">Subi private lounge lower ground - sari pacific hotel (jakarta)</td>
+                      </tr>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Items Table -->
+                <table class="invoice-items-table" id="invoice-preview-table">
+                  <thead id="invoice-preview-thead">
+                    <!-- Dynamic headers go here -->
+                  </thead>
+                  <tbody id="p-items-tbody">
+                    <!-- Dynamic rendering of rows matching example -->
+                  </tbody>
+                </table>
+
+                <!-- Summary Totals Section -->
+                <div class="invoice-summary-wrapper">
+                  <div class="summary-table-container">
+                    <table class="invoice-summary-table">
+                      <tr>
+                        <td width="60%" class="text-right label-cell">Total</td>
+                        <td width="40%" class="text-right value-cell" id="p-total">2.250.000</td>
+                      </tr>
+                      <tr>
+                        <td class="text-right label-cell">Pengiriman</td>
+                        <td class="text-right value-cell" id="p-shipping">50.000</td>
+                      </tr>
+                      <tr>
+                        <td class="text-right label-cell">Disc</td>
+                        <td class="text-right value-cell" id="p-discount">-</td>
+                      </tr>
+                      <tr class="double-border-top">
+                        <td class="text-right label-cell bold-text">Sub Total</td>
+                        <td class="text-right value-cell bold-text" id="p-subtotal">2.300.000</td>
+                      </tr>
+                      <tr class="thick-border-bottom">
+                        <td class="text-right label-cell bold-text" valign="middle">Grand Total</td>
+                        <td class="text-right value-cell bold-text grand-total-box" id="p-grandtotal">2.300.000</td>
+                      </tr>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Bottom Noted Box -->
+                <div class="invoice-noted-box" id="p-notes-box">
+                  <strong>Noted : Pembayaran via BCA xxxxx<br>a/n Alief Liansyah P</strong>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SUB-VIEW 2: HISTORY ==================== -->
+      <section id="history-section" class="app-section hide">
+        <div class="section-header">
+          <h1>Riwayat Invoice</h1>
+          <p>Lihat, cari, dan unduh PDF invoice yang telah dibuat sebelumnya</p>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-card">
+          <div class="filter-grid">
+            <div class="form-group">
+              <label for="h-search"><i class="fa-solid fa-magnifying-glass"></i> Cari</label>
+              <input type="text" id="h-search" placeholder="Cari No. PO, Doc. No., atau Penerima...">
+            </div>
+            <div class="form-group">
+              <label for="h-date-filter"><i class="fa-solid fa-calendar-days"></i> Urutkan Sesuai</label>
+              <select id="h-sort-order">
+                <option value="newest">Terbaru Dibuat</option>
+                <option value="oldest">Terlama Dibuat</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="history-table">
+              <thead>
+                <tr>
+                  <th>No. PO</th>
+                  <th>Tanggal</th>
+                  <th>Penerima</th>
+                  <th>Grand Total</th>
+                  <th>Dibuat Oleh</th>
+                  <th>Tanggal Buat</th>
+                  <th width="150" class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <!-- Invoices will be listed here -->
+              </tbody>
+            </table>
+          </div>
+          <div id="history-empty" class="empty-state hide">
+            <i class="fa-solid fa-folder-open"></i>
+            <p>Belum ada invoice yang disimpan atau tidak ditemukan kecocokan.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SUB-VIEW 3: KELOLA USER (ADMIN ONLY) ==================== -->
+      <section id="users-section" class="app-section hide">
+        <div class="section-header">
+          <h1>Kelola Pengguna</h1>
+          <p>Buat dan kelola akun pengguna. Hanya Admin yang dapat mengakses menu ini.</p>
+        </div>
+
+        <div class="users-layout">
+          <!-- Create User Box -->
+          <div class="form-card">
+            <h3><i class="fa-solid fa-user-plus"></i> Tambah User Baru</h3>
+            <form id="user-form" onsubmit="return false;">
+              <div class="form-group">
+                <label for="u-username">Username <span class="required">*</span></label>
+                <input type="text" id="u-username" placeholder="Masukkan username..." required autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="u-password">Password <span class="required">*</span></label>
+                <input type="password" id="u-password" placeholder="Masukkan password..." required autocomplete="new-password">
+              </div>
+              <div class="form-group">
+                <label for="u-role">Role <span class="required">*</span></label>
+                <select id="u-role" required>
+                  <option value="user" selected>Standard User</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="btn-save-user">
+                <i class="fa-solid fa-save"></i> Buat User
+              </button>
+            </form>
+          </div>
+
+          <!-- Users List -->
+          <div class="table-card">
+            <h3><i class="fa-solid fa-users"></i> Daftar Pengguna</h3>
+            <div class="table-responsive">
+              <table class="data-table" id="users-table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Tanggal Dibuat</th>
+                    <th width="100" class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody">
+                  <!-- Users list will be populated here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== VIEW MODAL: PREVIEW INVOICE FROM HISTORY ==================== -->
+  <div id="preview-modal" class="modal-overlay hide">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Detail Invoice</h2>
+        <div class="modal-actions">
+          <button class="btn btn-danger btn-sm" id="modal-btn-download">
+            <i class="fa-solid fa-file-pdf"></i> Download PDF
+          </button>
+          <button class="btn btn-secondary btn-sm" id="modal-btn-close">
+            <i class="fa-solid fa-xmark"></i> Tutup
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="invoice-container-wrapper centered">
+          <!-- Render Target inside Modal -->
+          <div class="invoice-paper" id="modal-invoice-render-target">
+            <!-- Content will be cloned from maker preview dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC CUSTOM DIALOG MODAL ==================== -->
+  <div id="dialog-modal" class="modal-overlay hide">
+    <div class="modal-content dialog-content" style="max-width: 400px; animation: modalScaleUp 0.2s ease forwards;">
+      <div class="modal-header" style="background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); padding: 14px 20px;">
+        <h2 id="dialog-title" style="font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; color: var(--text-main);">Konfirmasi</h2>
+      </div>
+      <div class="modal-body" style="background-color: var(--bg-card); padding: 20px; color: var(--text-main); font-size: 14px; line-height: 1.5; border-bottom: 1px solid var(--border-color);">
+        <p id="dialog-message" style="margin-bottom: 16px;"></p>
+        <div id="dialog-input-container" class="form-group hide" style="margin-bottom: 0;">
+          <input type="text" id="dialog-input" style="width: 100%; height: 40px; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 14px; outline: none;">
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; background-color: var(--bg-sidebar); border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg);">
+        <button class="btn btn-secondary btn-sm" id="dialog-btn-cancel" style="min-height: 36px; padding: 6px 16px;">Batal</button>
+        <button class="btn btn-primary btn-sm" id="dialog-btn-confirm" style="min-height: 36px; padding: 6px 16px;">Ya</button>
+      </div>
+    </div>
+  </div>
+  <!-- Local Script -->
+  <script src="app.js"></script>
+</body>
+</html>

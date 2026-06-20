@@ -1,0 +1,1146 @@
+/* ==========================================================================
+   DESIGN SYSTEM & VARIABLES (Premium Dark Dashboard)
+   ========================================================================== */
+:root {
+  /* UI Colors */
+  --bg-app: #080a0f;
+  --bg-sidebar: #0b0d13;
+  --bg-card: #121620;
+  --bg-input: #1a1f2c;
+  --border-color: #262e3d;
+  
+  --primary-color: #5856d6;
+  --primary-hover: #4745c4;
+  --success-color: #34c759;
+  --success-hover: #28a745;
+  --danger-color: #ff453a;
+  --danger-hover: #d9382f;
+  --warning-color: #ff9f0a;
+  
+  --text-main: #f2f2f7;
+  --text-muted: #8e8e93;
+  --text-placeholder: #575c66;
+  
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.2);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.3);
+  --shadow-lg: 0 16px 40px rgba(0,0,0,0.4);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+/* Reset & Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  overflow-x: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-app);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-color);
+}
+
+/* Helper Utilities */
+.hide {
+  display: none !important;
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.bold-text { font-weight: 700; }
+.required { color: var(--danger-color); }
+.col-span-2 { grid-column: span 2; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  text-decoration: none;
+  min-height: 44px; /* Touch target */
+}
+
+.btn-primary { background-color: var(--primary-color); color: white; }
+.btn-primary:hover { background-color: var(--primary-hover); }
+.btn-secondary { background-color: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
+.btn-secondary:hover { background-color: var(--border-color); }
+.btn-success { background-color: var(--success-color); color: white; }
+.btn-success:hover { background-color: var(--success-hover); }
+.btn-danger { background-color: var(--danger-color); color: white; }
+.btn-danger:hover { background-color: var(--danger-hover); }
+.btn-sm { padding: 6px 12px; font-size: 12px; min-height: 32px; }
+.btn-block { width: 100%; }
+
+/* Form Elements */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-group input, 
+.form-group select, 
+.form-group textarea {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: var(--font-ui);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+  width: 100%;
+}
+
+.form-group input:focus, 
+.form-group select:focus, 
+.form-group textarea:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(88, 86, 214, 0.25);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: var(--text-placeholder);
+}
+
+/* Toast System */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  padding: 14px 24px;
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--primary-color);
+  box-shadow: var(--shadow-lg);
+  z-index: 1000;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: slideIn 0.3s ease forwards;
+}
+.toast.success { border-left-color: var(--success-color); }
+.toast.danger { border-left-color: var(--danger-color); }
+
+@keyframes slideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Spinner Overlay */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(8, 10, 15, 0.8);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid rgba(88, 86, 214, 0.1);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s infinite linear;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   VIEW 1: LOGIN PAGE (Glassmorphic Interface)
+   ========================================================================== */
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: radial-gradient(circle at 80% 20%, rgba(88, 86, 214, 0.15) 0%, transparent 50%),
+              radial-gradient(circle at 10% 80%, rgba(255, 69, 58, 0.08) 0%, transparent 40%),
+              var(--bg-app);
+}
+
+.login-card {
+  background-color: rgba(18, 22, 32, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--shadow-lg);
+  animation: fadeInUp 0.4s ease forwards;
+}
+
+.login-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.login-card h2 {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.login-card p {
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+
+@keyframes fadeInUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================================================
+   CORE LAYOUT (Sidebar & Main Workspace)
+   ========================================================================== */
+.app-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-brand {
+  margin-bottom: 32px;
+  padding-left: 8px;
+}
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background-color: rgba(26, 31, 44, 0.5);
+  border-radius: var(--radius-md);
+  margin-bottom: 24px;
+  border: 1px solid rgba(38, 46, 61, 0.3);
+}
+
+.sidebar-user .avatar {
+  font-size: 32px;
+  color: var(--primary-color);
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-user .user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-user .username {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.sidebar-user .role {
+  font-size: 11px;
+  color: var(--warning-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.nav-item i {
+  width: 18px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.nav-item:hover, .nav-item.active {
+  color: white;
+  background-color: rgba(88, 86, 214, 0.15);
+}
+
+.nav-item.active {
+  color: white;
+  border-left: 3px solid var(--primary-color);
+  background-color: rgba(88, 86, 214, 0.2);
+  padding-left: 13px; /* Offset the border */
+}
+
+.sidebar-footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Mobile Nav is hidden on desktop */
+.mobile-nav {
+  display: none;
+}
+
+/* Main Content Area */
+.main-content {
+  padding: 40px;
+  overflow-y: auto;
+  max-height: 100vh;
+}
+
+.app-section {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+.section-header {
+  margin-bottom: 30px;
+}
+
+.section-header h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.section-header p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Cards style */
+.form-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-card h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+.card-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+.card-header-flex h3 {
+  margin-bottom: 0;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+/* Mobile Tabs switcher hidden on Desktop */
+.mobile-tabs-container {
+  display: none;
+}
+
+/* ==========================================================================
+   SUB-VIEW: INVOICE MAKER WORKSPACE
+   ========================================================================== */
+.maker-layout {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 30px;
+  align-items: start;
+}
+
+.editor-panel {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+  margin-bottom: 40px;
+}
+
+/* Items Editing Table inside Card */
+.items-editor-container {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+.items-edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.items-edit-table th {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding: 10px 8px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.items-edit-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.items-edit-table input {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  width: 100%;
+}
+
+.items-edit-table input:focus {
+  border-color: var(--primary-color);
+}
+
+/* Preview Panel */
+.preview-panel {
+  position: sticky;
+  top: 40px;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.preview-header-sticky {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.preview-header-sticky h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.invoice-container-wrapper {
+  overflow: auto;
+  background-color: #212529;
+  border-radius: var(--radius-md);
+  padding: 30px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  justify-content: center;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+  max-height: calc(100vh - 200px);
+}
+
+/* ==========================================================================
+   PIXEL PERFECT TARGET INVOICE PAPER (Pure A4 White Sheet Layout)
+   ========================================================================== */
+.invoice-paper {
+  background-color: #ffffff;
+  color: #000000;
+  width: 794px; /* A4 width at 96 dpi */
+  min-height: 1123px; /* A4 height at 96 dpi */
+  padding: 40px 45px 50px 45px;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+  font-size: 11pt;
+  line-height: 1.35;
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header Section styling */
+.invoice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.invoice-logo-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.kap-logo-svg {
+  display: block;
+}
+
+.invoice-title-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  margin-top: 5px;
+}
+
+.invoice-title-section h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #000;
+  margin-bottom: 5px;
+  margin-top: 0;
+  line-height: 1;
+}
+
+.po-number-box {
+  display: flex;
+  font-size: 14pt;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.po-number-box .label {
+  font-family: 'Outfit', sans-serif;
+  width: 70px;
+  text-align: left;
+}
+
+.po-number-box .separator {
+  width: 15px;
+  text-align: center;
+}
+
+.po-number-box .value {
+  font-family: 'Outfit', sans-serif;
+  text-decoration: underline;
+}
+
+.invoice-date-box {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11pt;
+  font-weight: 500;
+}
+
+/* Info Grid: Metadata Boxes */
+.invoice-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.info-card-left, .info-card-right {
+  border: 1px solid #7f7f7f;
+  padding: 10px 12px;
+  font-size: 9.5pt;
+  min-height: 125px;
+  box-sizing: border-box;
+}
+
+.meta-table, .recipient-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.meta-table td, .recipient-table td {
+  padding: 2.5px 0;
+  vertical-align: top;
+  color: #000;
+}
+
+/* Align values precisely */
+.meta-table tr td:first-child {
+  font-weight: 500;
+}
+.recipient-table tr td:first-child {
+  font-weight: 500;
+}
+
+/* Items Table Layout */
+.invoice-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 10pt;
+  border: 1px solid #000;
+}
+
+.invoice-items-table th {
+  background-color: #ffffff;
+  color: #000000;
+  font-weight: 600;
+  padding: 5px 8px;
+  border: 1px solid #000;
+  text-align: left;
+  border-bottom: 2px solid #000;
+}
+
+.invoice-items-table td {
+  padding: 6px 8px;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  border-bottom: 1px dashed #7f7f7f;
+  vertical-align: top;
+  color: #000;
+}
+
+/* Remove bottom dashed border for the absolute last items row to clean it up */
+.invoice-items-table tr:last-child td {
+  border-bottom: 1px solid #000;
+}
+
+/* Calculations Summary Section */
+.invoice-summary-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 25px;
+}
+
+.summary-table-container {
+  width: 320px;
+}
+
+.invoice-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5pt;
+}
+
+.invoice-summary-table td {
+  padding: 4px 6px;
+  color: #000;
+}
+
+.invoice-summary-table .label-cell {
+  padding-right: 15px;
+}
+
+.invoice-summary-table .value-cell {
+  text-align: right;
+  width: 110px;
+}
+
+/* Borders matching exact image layout */
+.double-border-top td {
+  border-top: 1.5px double #000;
+  padding-top: 6px;
+}
+
+.thick-border-bottom td {
+  border-top: 1px solid #000;
+  padding-top: 6px;
+}
+
+/* Grand total input block outline like in the photo */
+.grand-total-box {
+  border: 1.5px solid #000;
+  padding: 4px 8px !important;
+  font-weight: 700;
+  font-size: 11pt;
+  background-color: #fff;
+  display: inline-block;
+  min-width: 100px;
+}
+
+/* Noted Payment Box */
+.invoice-noted-box {
+  border: 1px solid #000;
+  padding: 10px 14px;
+  width: 380px;
+  font-size: 9.5pt;
+  line-height: 1.4;
+  margin-top: auto; /* Pushes notes box to bottom */
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   SUB-VIEW: HISTORY (Table and Filters)
+   ========================================================================== */
+.filter-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.filter-grid .form-group {
+  margin-bottom: 0;
+}
+
+.table-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24px;
+}
+
+.table-card h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+.table-responsive {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.data-table th {
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(255,255,255,0.02);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  color: var(--text-placeholder);
+  text-align: center;
+}
+
+.empty-state i {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.empty-state p {
+  font-size: 14px;
+}
+
+/* Actions in tables */
+.table-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   SUB-VIEW: USER MANAGEMENT
+   ========================================================================== */
+.users-layout {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 30px;
+  align-items: start;
+}
+
+/* ==========================================================================
+   MODAL VIEW DETAIL (Invoice Preview in History)
+   ========================================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(8, 10, 15, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-content {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 900px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: modalScaleUp 0.3s ease forwards;
+}
+
+@keyframes modalScaleUp {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.modal-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  background-color: #212529;
+  flex: 1;
+}
+
+.invoice-container-wrapper.centered {
+  max-height: none;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE STYLING (Optimasi Android)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  /* Change desktop sidebar grid layout to single column */
+  .app-layout {
+    grid-template-columns: 1fr;
+    padding-bottom: 70px; /* Space for mobile navigation bar */
+  }
+
+  /* Hide Desktop Sidebar */
+  .sidebar {
+    display: none;
+  }
+
+  /* Show Mobile Nav Bar */
+  .mobile-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 64px;
+    background-color: var(--bg-sidebar);
+    border-top: 1px solid var(--border-color);
+    z-index: 1000;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.15);
+  }
+
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 500;
+    width: 25%;
+    padding: 8px 0;
+    transition: color 0.2s ease;
+  }
+
+  .mobile-nav-item i {
+    font-size: 18px;
+  }
+
+  .mobile-nav-item.active {
+    color: var(--primary-color);
+  }
+
+  /* Main content spacing adjustments */
+  .main-content {
+    padding: 20px 16px;
+    max-height: none;
+  }
+
+  .section-header {
+    margin-bottom: 20px;
+  }
+
+  /* Show Android Tab switcher */
+  .mobile-tabs-container {
+    display: flex;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 4px;
+    margin-bottom: 20px;
+    gap: 4px;
+  }
+
+  .mobile-tab-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-height: 40px;
+  }
+
+  .mobile-tab-btn.active {
+    background-color: var(--bg-input);
+    color: white;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Maker Layout optimization for phone tabs */
+  .maker-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .editor-panel {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .preview-panel {
+    position: static;
+    max-height: none;
+  }
+
+  /* Standard behavior: hide preview on mobile by default */
+  .maker-layout .preview-panel {
+    display: none;
+  }
+
+  /* When preview tab is active (handled by js) we toggle classes */
+  .maker-layout.show-preview .editor-panel {
+    display: none;
+  }
+  .maker-layout.show-preview .preview-panel {
+    display: flex;
+  }
+
+  /* Zoom out the invoice preview slightly on mobile screen so it doesn't break */
+  .invoice-container-wrapper {
+    padding: 10px;
+    justify-content: flex-start;
+  }
+
+  .invoice-paper {
+    transform: scale(0.48); /* Zoom out to fit phone widths */
+    transform-origin: top left;
+    margin-bottom: -580px; /* Offset the scaled height */
+    width: 794px !important; /* Lock absolute width */
+  }
+
+  /* Modal preview responsive */
+  .modal-content {
+    max-height: 95vh;
+  }
+  .modal-body {
+    padding: 10px;
+  }
+  .modal-body .invoice-paper {
+    transform: scale(0.45);
+    transform-origin: top left;
+    margin-bottom: -610px;
+  }
+
+  /* Layout grids on phone */
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .col-span-2 {
+    grid-column: span 1;
+  }
+
+  .users-layout {
+    grid-template-columns: 1fr;
+  }
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Further scale down invoice on small devices */
+  .invoice-paper {
+    transform: scale(0.40);
+    margin-bottom: -670px;
+  }
+  
+  .modal-body .invoice-paper {
+    transform: scale(0.38);
+    margin-bottom: -690px;
+  }
+  
+  .login-card {
+    padding: 24px 16px;
+  }
+}
+
+/* ==========================================================================
+   PRINT SPECIFIC RULES (Used by html2pdf render engine)
+   ========================================================================== */
+@media print {
+  /* Fallback in case browser printing is used directly */
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .app-layout, .sidebar, .mobile-nav, .main-content, .toast, .loading-overlay, .preview-header-sticky, .form-actions {
+    display: none !important;
+  }
+  .invoice-paper {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
+}
