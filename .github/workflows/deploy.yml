@@ -1,0 +1,32 @@
+name: Deploy KAP Invoice Maker to Production VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, vps]
+
+    steps:
+      - name: Sync latest code
+        run: |
+          cd /home/fadlan/invoice_web
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Build and restart containers
+        run: |
+          cd /home/fadlan/invoice_web
+          docker compose -p invoice-maker -f docker-compose.yml up -d --build --remove-orphans
+
+      - name: Check containers
+        run: |
+          cd /home/fadlan/invoice_web
+          docker compose -p invoice-maker -f docker-compose.yml ps
+
+      - name: Clean unused Docker images
+        run: |
+          docker image prune -f
