@@ -243,6 +243,10 @@
                     <input type="text" id="f-discount" placeholder="Contoh: 10000 atau -" value="-">
                   </div>
                   <div class="form-group col-span-2">
+                    <label for="f-dp">Dp (Rp / Down Payment)</label>
+                    <input type="number" id="f-dp" min="0" value="0" placeholder="Contoh: 900000">
+                  </div>
+                  <div class="form-group col-span-2">
                     <label for="f-notes">Catatan Pembayaran (Noted)</label>
                     <textarea id="f-notes" rows="2" placeholder="Catatan di bawah invoice..."></textarea>
                   </div>
@@ -384,6 +388,10 @@
                       <tr class="thick-border-bottom">
                         <td class="text-right label-cell bold-text" valign="middle">Grand Total</td>
                         <td class="text-right value-cell bold-text grand-total-box" id="p-grandtotal">2.300.000</td>
+                      </tr>
+                      <tr id="p-dp-row" class="hide">
+                        <td class="text-right label-cell bold-text" style="padding-top: 6px;">Dp</td>
+                        <td class="text-right value-cell bold-text" id="p-dp" style="padding-top: 6px;">0</td>
                       </tr>
                     </table>
                   </div>

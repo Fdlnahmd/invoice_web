@@ -390,6 +390,7 @@ function setDefaultDates() {
   
   document.getElementById('f-shipping').value = '0';
   document.getElementById('f-discount').value = '-';
+  document.getElementById('f-dp').value = '0';
   
   // Catatan bank default tetap diisi sebagai kemudahan, tapi bisa di-edit/kosongkan
   document.getElementById('f-notes').value = "Noted : Pembayaran via BCA 63316038xx\na/n Alief Liansyah P";
@@ -530,6 +531,7 @@ function updateLivePreview() {
   
   const shippingVal = parseFloat(document.getElementById('f-shipping').value) || 0;
   const discountText = document.getElementById('f-discount').value || '-';
+  const dpVal = parseFloat(document.getElementById('f-dp').value) || 0;
   const notesText = document.getElementById('f-notes').value || '';
   
   // 2. Map updates to Preview Element text content
@@ -611,6 +613,16 @@ function updateLivePreview() {
   document.getElementById('p-subtotal').textContent = formatRupiah(subTotal);
   document.getElementById('p-grandtotal').textContent = formatRupiah(grandTotal);
   
+  const dpRow = document.getElementById('p-dp-row');
+  if (dpRow) {
+    if (dpVal > 0) {
+      dpRow.classList.remove('hide');
+      document.getElementById('p-dp').textContent = formatRupiah(dpVal);
+    } else {
+      dpRow.classList.add('hide');
+    }
+  }
+  
   // Format payment notes
   const notesBox = document.getElementById('p-notes-box');
   if (notesText.trim() !== '') {
@@ -670,6 +682,7 @@ document.getElementById('btn-save-invoice').addEventListener('click', async () =
     items: invoiceItems,
     shipping: parseFloat(document.getElementById('f-shipping').value) || 0,
     discount: document.getElementById('f-discount').value.trim(),
+    dp: parseFloat(document.getElementById('f-dp').value) || 0,
     notes: document.getElementById('f-notes').value.trim()
   };
   
@@ -1040,6 +1053,11 @@ function showInvoiceModal(inv) {
             <td class="text-right label-cell bold-text" valign="middle">Grand Total</td>
             <td class="text-right value-cell bold-text grand-total-box">${formatRupiah(subTotal)}</td>
           </tr>
+          ${(inv.dp && inv.dp > 0) ? `
+          <tr>
+            <td class="text-right label-cell bold-text" style="padding-top: 6px;">Dp</td>
+            <td class="text-right value-cell bold-text" style="padding-top: 6px;">${formatRupiah(inv.dp)}</td>
+          </tr>` : ''}
         </table>
       </div>
     </div>
