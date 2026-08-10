@@ -693,6 +693,30 @@ document.getElementById('btn-save-invoice').addEventListener('click', async () =
     return;
   }
   
+  const shippingVal = parseFloat(document.getElementById('f-shipping').value) || 0;
+  const discountText = document.getElementById('f-discount').value.trim();
+  let discountVal = 0;
+  if (discountText !== '-' && discountText !== '') {
+    const parsed = parseNumber(discountText);
+    if (!isNaN(parsed) && parsed > 0) discountVal = parsed;
+  }
+  let totalItems = 0;
+  invoiceItems.forEach(it => {
+    totalItems += ((parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0));
+  });
+  const subTotal = totalItems + shippingVal - discountVal;
+
+  const paymentStatus = document.getElementById('f-payment-status')?.value || 'lunas';
+  const customDpVal = parseFloat(document.getElementById('f-dp-custom')?.value) || 0;
+
+  let dpAmount = 0;
+  if (paymentStatus === 'dp50') {
+    dpAmount = Math.round(subTotal * 0.5);
+  } else if (paymentStatus === 'dp_custom') {
+    dpAmount = customDpVal;
+  }
+  const sisaTagihan = subTotal - dpAmount;
+
   const invoiceData = {
     poNo,
     date: dateVal,
@@ -706,10 +730,12 @@ document.getElementById('btn-save-invoice').addEventListener('click', async () =
     address: document.getElementById('f-address').value.trim(),
     tableColumns, // Save dynamic columns configuration for history render!
     items: invoiceItems,
-    shipping: parseFloat(document.getElementById('f-shipping').value) || 0,
-    discount: document.getElementById('f-discount').value.trim(),
-    paymentStatus: document.getElementById('f-payment-status')?.value || 'lunas',
-    dpAmount: parseFloat(document.getElementById('f-dp-custom')?.value) || 0,
+    shipping: shippingVal,
+    discount: discountText,
+    paymentStatus,
+    dpAmount,
+    dp: dpAmount,
+    sisaTagihan,
     notes: document.getElementById('f-notes').value.trim()
   };
   
@@ -988,13 +1014,13 @@ function showInvoiceModal(inv) {
   let valGrand = subTotal;
 
   if (inv.paymentStatus === 'dp50') {
-    const dpAmt = inv.dpAmount !== undefined ? inv.dpAmount : Math.round(subTotal * 0.5);
+    const dpAmt = (inv.dpAmount && inv.dpAmount > 0) ? inv.dpAmount : Math.round(subTotal * 0.5);
     labelSub = 'DP 50%';
     valSub = dpAmt;
     labelGrand = 'Sisa Tagihan';
     valGrand = subTotal - dpAmt;
   } else if (inv.paymentStatus === 'dp_custom') {
-    const dpAmt = inv.dpAmount || 0;
+    const dpAmt = inv.dpAmount || inv.dp || 0;
     labelSub = 'DP';
     valSub = dpAmt;
     labelGrand = 'Sisa Tagihan';
@@ -1370,6 +1396,7 @@ async function downloadPDF(element, filename) {
 
 // Download PDF from Maker Workspace
 document.getElementById('btn-download-pdf').addEventListener('click', () => {
+  updateLivePreview();
   const poNo = document.getElementById('f-po-no').value.trim() || 'INVOICE';
   const element = document.getElementById('invoice-render-target');
   downloadPDF(element, `Invoice-${poNo.replace(/[\/\\?%*:|"<>]/g, '-')}`);
