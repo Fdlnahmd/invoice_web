@@ -1219,3 +1219,46 @@ body {
   color: #34c759;
   border: 1px solid rgba(52, 199, 89, 0.3);
 }
+.badge-sj {
+  background-color: rgba(255, 159, 10, 0.15);
+  color: #ff9f0a;
+  border: 1px solid rgba(255, 159, 10, 0.3);
+}
+
+/* ==========================================================================
+   TANDA TERIMA BARANG / SURAT JALAN STYLES
+   ========================================================================== */
+.sj-table-container {
+  border: 1.5px solid #111;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 20px;
+  margin-bottom: 35px;
+}
+.sj-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11pt;
+}
+.sj-table th, .sj-table td {
+  border-right: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+.sj-table th:last-child, .sj-table td:last-child {
+  border-right: none;
+}
+.sj-table tr:last-child td {
+  border-bottom: none;
+}
+.sj-table th {
+  font-weight: 800;
+  font-size: 11.5pt;
+  background-color: #ffffff;
+  text-align: center;
+  color: #111;
+}
+.sj-table th.text-left {
+  text-align: left;
+}

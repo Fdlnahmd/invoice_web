@@ -178,6 +178,10 @@ app.post('/api/invoices', authenticateToken, (req, res) => {
     if (!invoiceData.outlet || !invoiceData.date) {
       return res.status(400).json({ message: 'Outlet dan Tanggal harus diisi.' });
     }
+  } else if (invoiceData.docType === 'surat_jalan') {
+    if (!invoiceData.noPembayaran || !invoiceData.date) {
+      return res.status(400).json({ message: 'No. Pembayaran dan Tanggal harus diisi.' });
+    }
   } else {
     if (!invoiceData.poNo || !invoiceData.date || !invoiceData.to) {
       return res.status(400).json({ message: 'Nomor PO, Tanggal, dan Penerima harus diisi.' });

@@ -2,6 +2,7 @@
 let currentUser = null;
 let invoiceItems = []; // Start completely empty for manual input
 let tfItems = []; // Tukar Faktur items list
+let sjItems = []; // Surat Jalan items list
 let savedInvoices = [];
 
 // Dynamic Columns layout state
@@ -274,6 +275,11 @@ function handleRoute() {
     document.getElementById('nav-maker').classList.add('active');
     document.getElementById('m-nav-maker').classList.add('active');
     updateLivePreview();
+  } else if (hash === '#surat-jalan') {
+    document.getElementById('surat-jalan-section').classList.remove('hide');
+    document.getElementById('nav-surat-jalan').classList.add('active');
+    document.getElementById('m-nav-surat-jalan').classList.add('active');
+    updateSjPreview();
   } else if (hash === '#tukar-faktur') {
     document.getElementById('tukar-faktur-section').classList.remove('hide');
     document.getElementById('nav-tukar-faktur').classList.add('active');
@@ -390,7 +396,12 @@ function setDefaultDates() {
   
   document.getElementById('f-shipping').value = '0';
   document.getElementById('f-discount').value = '-';
-  document.getElementById('f-dp').value = '0';
+  const payStatusEl = document.getElementById('f-payment-status');
+  if (payStatusEl) payStatusEl.value = 'lunas';
+  const customDpEl = document.getElementById('f-dp-custom');
+  if (customDpEl) customDpEl.value = '0';
+  const customDpContainer = document.getElementById('f-dp-custom-container');
+  if (customDpContainer) customDpContainer.classList.add('hide');
   
   // Catatan bank default tetap diisi sebagai kemudahan, tapi bisa di-edit/kosongkan
   document.getElementById('f-notes').value = "Noted : Pembayaran via BCA 63316038xx\na/n Alief Liansyah P";
@@ -531,7 +542,8 @@ function updateLivePreview() {
   
   const shippingVal = parseFloat(document.getElementById('f-shipping').value) || 0;
   const discountText = document.getElementById('f-discount').value || '-';
-  const dpVal = parseFloat(document.getElementById('f-dp').value) || 0;
+  const paymentStatus = document.getElementById('f-payment-status')?.value || 'lunas';
+  const customDpVal = parseFloat(document.getElementById('f-dp-custom')?.value) || 0;
   const notesText = document.getElementById('f-notes').value || '';
   
   // 2. Map updates to Preview Element text content
@@ -604,24 +616,38 @@ function updateLivePreview() {
   }
   
   const subTotal = totalSum + shippingVal - discountVal;
-  const grandTotal = subTotal;
+
+  let labelSubTotal = 'Sub Total';
+  let valSubTotal = subTotal;
+  let labelGrandTotal = 'Grand Total';
+  let valGrandTotal = subTotal;
+
+  if (paymentStatus === 'dp50') {
+    const dpAmt = Math.round(subTotal * 0.5);
+    labelSubTotal = 'DP 50%';
+    valSubTotal = dpAmt;
+    labelGrandTotal = 'Sisa Tagihan';
+    valGrandTotal = subTotal - dpAmt;
+  } else if (paymentStatus === 'dp_custom') {
+    const dpAmt = customDpVal;
+    labelSubTotal = 'DP';
+    valSubTotal = dpAmt;
+    labelGrandTotal = 'Sisa Tagihan';
+    valGrandTotal = subTotal - dpAmt;
+  }
 
   // Format values to preview sheet
   document.getElementById('p-total').textContent = formatRupiah(totalSum);
   document.getElementById('p-shipping').textContent = shippingVal > 0 ? formatRupiah(shippingVal) : '-';
   document.getElementById('p-discount').textContent = discountVal > 0 ? formatRupiah(discountVal) : discountText;
-  document.getElementById('p-subtotal').textContent = formatRupiah(subTotal);
-  document.getElementById('p-grandtotal').textContent = formatRupiah(grandTotal);
-  
-  const dpRow = document.getElementById('p-dp-row');
-  if (dpRow) {
-    if (dpVal > 0) {
-      dpRow.classList.remove('hide');
-      document.getElementById('p-dp').textContent = formatRupiah(dpVal);
-    } else {
-      dpRow.classList.add('hide');
-    }
-  }
+
+  const pSubLabel = document.getElementById('p-subtotal-label');
+  if (pSubLabel) pSubLabel.textContent = labelSubTotal;
+  document.getElementById('p-subtotal').textContent = formatRupiah(valSubTotal);
+
+  const pGrandLabel = document.getElementById('p-grandtotal-label');
+  if (pGrandLabel) pGrandLabel.textContent = labelGrandTotal;
+  document.getElementById('p-grandtotal').textContent = formatRupiah(valGrandTotal);
   
   // Format payment notes
   const notesBox = document.getElementById('p-notes-box');
@@ -682,7 +708,8 @@ document.getElementById('btn-save-invoice').addEventListener('click', async () =
     items: invoiceItems,
     shipping: parseFloat(document.getElementById('f-shipping').value) || 0,
     discount: document.getElementById('f-discount').value.trim(),
-    dp: parseFloat(document.getElementById('f-dp').value) || 0,
+    paymentStatus: document.getElementById('f-payment-status')?.value || 'lunas',
+    dpAmount: parseFloat(document.getElementById('f-dp-custom')?.value) || 0,
     notes: document.getElementById('f-notes').value.trim()
   };
   
@@ -754,6 +781,7 @@ function renderHistoryTable() {
   // Filter invoices
   let filtered = savedInvoices.filter(inv => {
     return (inv.poNo || '').toLowerCase().includes(searchVal) ||
+           (inv.noPembayaran || '').toLowerCase().includes(searchVal) ||
            (inv.to || '').toLowerCase().includes(searchVal) ||
            (inv.outlet || '').toLowerCase().includes(searchVal) ||
            (inv.docNo || '').toLowerCase().includes(searchVal);
@@ -786,6 +814,11 @@ function renderHistoryTable() {
       docNumber = 'Tukar Faktur';
       recipientName = inv.outlet;
       displayTotal = inv.totalNominal || 0;
+    } else if (inv.docType === 'surat_jalan') {
+      jenisBadge = '<span class="badge badge-sj">Surat Jalan</span>';
+      docNumber = inv.noPembayaran || 'Surat Jalan';
+      recipientName = '-';
+      displayTotal = 0;
     } else {
       jenisBadge = '<span class="badge badge-invoice">Invoice</span>';
       docNumber = inv.poNo || '-';
@@ -885,7 +918,9 @@ function showInvoiceModal(inv) {
   
   // Save ID to modal button for download hook
   document.getElementById('modal-btn-download').dataset.poNo = inv.docType === 'tukar_faktur'
-    ? `tukar_faktur_${inv.outlet.replace(/\s+/g, '_')}`
+    ? `tukar_faktur_${(inv.outlet || '').replace(/\s+/g, '_')}`
+    : inv.docType === 'surat_jalan'
+    ? `surat_jalan_${(inv.noPembayaran || '').replace(/[\/\s]+/g, '_')}`
     : (inv.poNo || 'invoice');
   
   // Populate target
@@ -893,6 +928,10 @@ function showInvoiceModal(inv) {
 
   if (inv.docType === 'tukar_faktur') {
     renderTukarFakturPreview(inv, target);
+    modal.classList.remove('hide');
+    return;
+  } else if (inv.docType === 'surat_jalan') {
+    renderSuratJalanPreview(inv, target);
     modal.classList.remove('hide');
     return;
   }
@@ -943,6 +982,30 @@ function showInvoiceModal(inv) {
   
   const subTotal = totalItems + (inv.shipping || 0) - discountVal;
   
+  let labelSub = 'Sub Total';
+  let valSub = subTotal;
+  let labelGrand = 'Grand Total';
+  let valGrand = subTotal;
+
+  if (inv.paymentStatus === 'dp50') {
+    const dpAmt = inv.dpAmount !== undefined ? inv.dpAmount : Math.round(subTotal * 0.5);
+    labelSub = 'DP 50%';
+    valSub = dpAmt;
+    labelGrand = 'Sisa Tagihan';
+    valGrand = subTotal - dpAmt;
+  } else if (inv.paymentStatus === 'dp_custom') {
+    const dpAmt = inv.dpAmount || 0;
+    labelSub = 'DP';
+    valSub = dpAmt;
+    labelGrand = 'Sisa Tagihan';
+    valGrand = subTotal - dpAmt;
+  } else if (inv.dp && inv.dp > 0) {
+    labelSub = 'DP';
+    valSub = inv.dp;
+    labelGrand = 'Sisa Tagihan';
+    valGrand = subTotal - inv.dp;
+  }
+
   const notedHtml = inv.notes 
     ? `<div class="invoice-noted-box"><strong>${inv.notes.replace(/\n/g, '<br>')}</strong></div>`
     : '';
@@ -1046,18 +1109,13 @@ function showInvoiceModal(inv) {
             <td class="text-right value-cell">${discountVal > 0 ? formatRupiah(discountVal) : (inv.discount || '-')}</td>
           </tr>
           <tr class="double-border-top">
-            <td class="text-right label-cell bold-text">Sub Total</td>
-            <td class="text-right value-cell bold-text">${formatRupiah(subTotal)}</td>
+            <td class="text-right label-cell bold-text">${labelSub}</td>
+            <td class="text-right value-cell bold-text">${formatRupiah(valSub)}</td>
           </tr>
           <tr class="thick-border-bottom">
-            <td class="text-right label-cell bold-text" valign="middle">Grand Total</td>
-            <td class="text-right value-cell bold-text grand-total-box">${formatRupiah(subTotal)}</td>
+            <td class="text-right label-cell bold-text" valign="middle">${labelGrand}</td>
+            <td class="text-right value-cell bold-text grand-total-box">${formatRupiah(valGrand)}</td>
           </tr>
-          ${(inv.dp && inv.dp > 0) ? `
-          <tr>
-            <td class="text-right label-cell bold-text" style="padding-top: 6px;">Dp</td>
-            <td class="text-right value-cell bold-text" style="padding-top: 6px;">${formatRupiah(inv.dp)}</td>
-          </tr>` : ''}
         </table>
       </div>
     </div>
@@ -1772,18 +1830,190 @@ function updateTfPreview() {
 }
 
 // ==========================================================================
+// TANDA TERIMA BARANG / SURAT JALAN HANDLERS
+// ==========================================================================
+function setDefaultSjDate() {
+  document.getElementById('sj-no-pembayaran').value = '';
+  
+  const now = new Date();
+  const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const formattedDate = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('sj-date').value = formattedDate;
+}
+
+function renderSjEditRows() {
+  const tbody = document.getElementById('sj-edit-tbody');
+  tbody.innerHTML = '';
+  
+  if (sjItems.length === 0) {
+    sjItems.push({ name: '', qty: 0, price: 0 });
+  }
+  
+  sjItems.forEach((item, index) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <input type="text" class="sj-input-name" data-index="${index}" placeholder="Contoh: Paper Bag Take Away 10 x 20 x 28 cm" value="${item.name || ''}">
+      </td>
+      <td>
+        <input type="number" class="sj-input-qty" data-index="${index}" placeholder="200" value="${item.qty || ''}">
+      </td>
+      <td>
+        <input type="number" class="sj-input-price" data-index="${index}" placeholder="5250" value="${item.price || ''}">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-danger btn-sm sj-btn-delete-row" data-index="${index}" style="min-height:32px; padding:4px 8px;">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  // Hook inputs
+  tbody.querySelectorAll('.sj-input-name').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      sjItems[idx].name = e.target.value;
+      updateSjPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.sj-input-qty').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      sjItems[idx].qty = parseFloat(e.target.value) || 0;
+      updateSjPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.sj-input-price').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index);
+      sjItems[idx].price = parseFloat(e.target.value) || 0;
+      updateSjPreview();
+    });
+  });
+  
+  tbody.querySelectorAll('.sj-btn-delete-row').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const idx = parseInt(e.currentTarget.dataset.index);
+      sjItems.splice(idx, 1);
+      renderSjEditRows();
+      updateSjPreview();
+    });
+  });
+}
+
+function renderSuratJalanPreview(doc, target) {
+  const noPembayaran = doc.noPembayaran || '';
+  const dateVal = doc.date || '';
+  const items = doc.items || [];
+  
+  let rowsHtml = '';
+  const minRows = 3;
+  const totalRowsCount = Math.max(items.length, minRows);
+  
+  for (let i = 0; i < totalRowsCount; i++) {
+    const item = items[i];
+    if (item && (item.name || item.qty || item.price)) {
+      const formattedPrice = item.price > 0 ? formatRupiah(item.price) : '';
+      rowsHtml += `
+        <tr>
+          <td class="text-left" style="font-weight: 500;">${item.name || '&nbsp;'}</td>
+          <td class="text-center bold-text">${item.qty || '0'}</td>
+          <td class="text-center bold-text">${formattedPrice}</td>
+          <td class="text-center">&nbsp;</td>
+        </tr>
+      `;
+    } else {
+      rowsHtml += `
+        <tr>
+          <td class="text-left">&nbsp;</td>
+          <td class="text-center">&nbsp;</td>
+          <td class="text-center">&nbsp;</td>
+          <td class="text-center">&nbsp;</td>
+        </tr>
+      `;
+    }
+  }
+  
+  target.innerHTML = `
+    <!-- Header Section -->
+    <div class="invoice-header" style="margin-bottom: 10px;">
+      <div class="invoice-logo-section">
+        <img src="logo.png" alt="KAP Logo" style="max-height: 55px; max-width: 180px; object-fit: contain;">
+      </div>
+      <div style="text-align: right; margin-top: 5px; font-size: 11pt; color: #111;">
+        <div style="margin-bottom: 6px;">
+          <strong style="margin-right: 15px;">No. Pembayaran</strong>
+          <strong>: ${noPembayaran}</strong>
+        </div>
+        <div>
+          <strong style="margin-right: 68px;">Tanggal</strong>
+          <strong>: ${dateVal}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <h2 style="font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 800; text-align: center; color: #111; margin-top: 20px; margin-bottom: 25px; letter-spacing: 1.5px;">TANDA TERIMA BARANG</h2>
+
+    <!-- Items Table -->
+    <div class="sj-table-container">
+      <table class="sj-table">
+        <thead>
+          <tr>
+            <th class="text-left" style="width: 44%;">Nama Barang</th>
+            <th style="width: 16%;">Jumlah</th>
+            <th style="width: 20%;">Harga</th>
+            <th style="width: 20%;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Signatures -->
+    <div class="tf-signatures" style="margin-top: auto; margin-bottom: 30px; padding: 0 50px;">
+      <div class="tf-signature-col">
+        <span>Tanda Terima</span>
+        <div class="tf-signature-line" style="margin-top: 90px; border-bottom: none;"></div>
+      </div>
+      <div class="tf-signature-col">
+        <span>Hormat Kami</span>
+        <div class="tf-signature-line" style="margin-top: 90px; border-bottom: none;"></div>
+      </div>
+    </div>
+  `;
+}
+
+function updateSjPreview() {
+  const doc = {
+    noPembayaran: document.getElementById('sj-no-pembayaran').value,
+    date: document.getElementById('sj-date').value,
+    items: sjItems
+  };
+  renderSuratJalanPreview(doc, document.getElementById('sj-render-target'));
+}
+
+// ==========================================================================
 // PAGE INITIALIZATION
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
   // Set default dates (empty slate)
   setDefaultDates();
   setDefaultTfDate();
+  setDefaultSjDate();
   
   // Render initial items table (starts empty)
   renderEditItemsTable();
   renderTfEditRows();
+  renderSjEditRows();
   
-  // Hook dynamic input event delegation for the entire form to enable true real-time preview
+  // Hook dynamic input event delegation for forms
   document.getElementById('invoice-form').addEventListener('input', () => {
     updateLivePreview();
   });
@@ -1791,6 +2021,104 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('tf-form').addEventListener('input', () => {
     updateTfPreview();
   });
+
+  document.getElementById('sj-form').addEventListener('input', () => {
+    updateSjPreview();
+  });
+
+  // Surat Jalan Button Listeners
+  document.getElementById('sj-btn-add-row').addEventListener('click', () => {
+    sjItems.push({ name: '', qty: 0, price: 0 });
+    renderSjEditRows();
+    updateSjPreview();
+  });
+
+  document.getElementById('sj-btn-reset').addEventListener('click', async () => {
+    const confirmed = await showCustomConfirm('Reset Form', 'Apakah Anda yakin ingin mengosongkan form Surat Jalan ini?');
+    if (confirmed) {
+      document.getElementById('sj-form').reset();
+      setDefaultSjDate();
+      sjItems = [{ name: '', qty: 0, price: 0 }];
+      renderSjEditRows();
+      updateSjPreview();
+      showToast('Form berhasil dikosongkan.');
+    }
+  });
+
+  document.getElementById('sj-btn-save').addEventListener('click', async () => {
+    const noPembayaran = document.getElementById('sj-no-pembayaran').value.trim();
+    const dateVal = document.getElementById('sj-date').value.trim();
+    
+    if (!noPembayaran || !dateVal) {
+      showToast('Mohon lengkapi kolom wajib (*): No. Pembayaran dan Tanggal.', 'danger');
+      return;
+    }
+    
+    const activeItems = sjItems.filter(item => item.name || item.qty || item.price);
+    
+    const docData = {
+      docType: 'surat_jalan',
+      noPembayaran,
+      date: dateVal,
+      items: activeItems
+    };
+    
+    showLoading(true);
+    try {
+      const res = await fetch('/api/invoices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(docData)
+      });
+      const data = await res.json();
+      showLoading(false);
+      
+      if (res.status === 201) {
+        showToast(data.message || 'Surat jalan berhasil disimpan.');
+        
+        // Reset form and variables
+        document.getElementById('sj-form').reset();
+        setDefaultSjDate();
+        sjItems = [];
+        renderSjEditRows();
+        
+        window.location.hash = '#history';
+      } else {
+        showToast(data.message || 'Gagal menyimpan.', 'danger');
+      }
+    } catch (err) {
+      showLoading(false);
+      console.error('Error saving Surat Jalan:', err);
+      showToast('Koneksi server gagal.', 'danger');
+    }
+  });
+
+  document.getElementById('sj-btn-download-pdf').addEventListener('click', () => {
+    const element = document.getElementById('sj-render-target');
+    const noPembayaran = document.getElementById('sj-no-pembayaran').value.trim() || 'surat_jalan';
+    const filename = `surat_jalan_${noPembayaran.replace(/[\/\s]+/g, '_')}`;
+    downloadPDF(element, filename);
+  });
+
+  // Mobile Switcher Tabs for Surat Jalan
+  const sjTabBtnForm = document.getElementById('sj-tab-btn-form');
+  const sjTabBtnPreview = document.getElementById('sj-tab-btn-preview');
+  const sjLayout = document.querySelector('#surat-jalan-section .maker-layout');
+
+  if (sjTabBtnForm && sjTabBtnPreview) {
+    sjTabBtnForm.addEventListener('click', () => {
+      sjTabBtnForm.classList.add('active');
+      sjTabBtnPreview.classList.remove('active');
+      sjLayout.classList.remove('show-preview');
+    });
+
+    sjTabBtnPreview.addEventListener('click', () => {
+      sjTabBtnPreview.classList.add('active');
+      sjTabBtnForm.classList.remove('active');
+      sjLayout.classList.add('show-preview');
+      updateSjPreview();
+    });
+  }
 
   // Add Row Button Listener
   document.getElementById('tf-btn-add-row').addEventListener('click', () => {
@@ -1896,6 +2224,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   
+  const payStatusSelect = document.getElementById('f-payment-status');
+  if (payStatusSelect) {
+    payStatusSelect.addEventListener('change', (e) => {
+      const customContainer = document.getElementById('f-dp-custom-container');
+      if (e.target.value === 'dp_custom') {
+        customContainer.classList.remove('hide');
+      } else {
+        customContainer.classList.add('hide');
+      }
+      updateLivePreview();
+    });
+  }
+
   // Check session cookie
   const authenticated = await checkAuth();
   

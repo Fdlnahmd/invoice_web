@@ -75,6 +75,10 @@
           <i class="fa-solid fa-file-invoice-dollar"></i>
           <span>Buat Invoice</span>
         </a>
+        <a href="#surat-jalan" class="nav-item" id="nav-surat-jalan">
+          <i class="fa-solid fa-truck-ramp-box"></i>
+          <span>Surat Jalan</span>
+        </a>
         <a href="#tukar-faktur" class="nav-item" id="nav-tukar-faktur">
           <i class="fa-solid fa-file-signature"></i>
           <span>Tukar Faktur</span>
@@ -103,6 +107,10 @@
       <a href="#maker" class="mobile-nav-item active" id="m-nav-maker">
         <i class="fa-solid fa-file-invoice-dollar"></i>
         <span>Invoice</span>
+      </a>
+      <a href="#surat-jalan" class="mobile-nav-item" id="m-nav-surat-jalan">
+        <i class="fa-solid fa-truck-ramp-box"></i>
+        <span>Surat Jalan</span>
       </a>
       <a href="#tukar-faktur" class="mobile-nav-item" id="m-nav-tukar-faktur">
         <i class="fa-solid fa-file-signature"></i>
@@ -232,7 +240,7 @@
 
               <!-- Block 4: Pengiriman & Diskon & Note -->
               <div class="form-card">
-                <h3><i class="fa-solid fa-calculator"></i> Biaya Tambahan & Catatan</h3>
+                <h3><i class="fa-solid fa-calculator"></i> Biaya Tambahan & Status DP</h3>
                 <div class="form-grid">
                   <div class="form-group">
                     <label for="f-shipping">Pengiriman (Rp)</label>
@@ -242,9 +250,17 @@
                     <label for="f-discount">Disc (Rp / Tekstual)</label>
                     <input type="text" id="f-discount" placeholder="Contoh: 10000 atau -" value="-">
                   </div>
-                  <div class="form-group col-span-2">
-                    <label for="f-dp">Dp (Rp / Down Payment)</label>
-                    <input type="number" id="f-dp" min="0" value="0" placeholder="Contoh: 900000">
+                  <div class="form-group">
+                    <label for="f-payment-status">Status Pembayaran / DP</label>
+                    <select id="f-payment-status">
+                      <option value="lunas">Tanpa DP / Lunas (Standar)</option>
+                      <option value="dp50">DP 50%</option>
+                      <option value="dp_custom">DP Nominal Custom (Rp)</option>
+                    </select>
+                  </div>
+                  <div class="form-group hide" id="f-dp-custom-container">
+                    <label for="f-dp-custom">Nominal DP Custom (Rp)</label>
+                    <input type="number" id="f-dp-custom" min="0" value="0" placeholder="Contoh: 500000">
                   </div>
                   <div class="form-group col-span-2">
                     <label for="f-notes">Catatan Pembayaran (Noted)</label>
@@ -382,16 +398,12 @@
                         <td class="text-right value-cell" id="p-discount">-</td>
                       </tr>
                       <tr class="double-border-top">
-                        <td class="text-right label-cell bold-text">Sub Total</td>
+                        <td class="text-right label-cell bold-text" id="p-subtotal-label">Sub Total</td>
                         <td class="text-right value-cell bold-text" id="p-subtotal">2.300.000</td>
                       </tr>
                       <tr class="thick-border-bottom">
-                        <td class="text-right label-cell bold-text" valign="middle">Grand Total</td>
+                        <td class="text-right label-cell bold-text" valign="middle" id="p-grandtotal-label">Grand Total</td>
                         <td class="text-right value-cell bold-text grand-total-box" id="p-grandtotal">2.300.000</td>
-                      </tr>
-                      <tr id="p-dp-row" class="hide">
-                        <td class="text-right label-cell bold-text" style="padding-top: 6px;">Dp</td>
-                        <td class="text-right value-cell bold-text" id="p-dp" style="padding-top: 6px;">0</td>
                       </tr>
                     </table>
                   </div>
@@ -500,6 +512,101 @@
             <div class="invoice-container-wrapper">
               <!-- Pixel Perfect Target Invoice Container -->
               <div class="invoice-paper" id="tf-render-target">
+                <!-- Content injected dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SUB-VIEW 5: SURAT JALAN MAKER ==================== -->
+      <section id="surat-jalan-section" class="app-section hide">
+        <div class="section-header">
+          <h1>Tanda Terima Barang / Surat Jalan</h1>
+          <p>Isi formulir untuk membuat Tanda Terima Barang / Surat Jalan</p>
+        </div>
+
+        <!-- Android Mobile View Switcher Tabs (Only visible on Mobile) -->
+        <div class="mobile-tabs-container">
+          <button class="mobile-tab-btn active" id="sj-tab-btn-form">
+            <i class="fa-solid fa-edit"></i> Edit Data
+          </button>
+          <button class="mobile-tab-btn" id="sj-tab-btn-preview">
+            <i class="fa-solid fa-eye"></i> Preview Surat Jalan
+          </button>
+        </div>
+
+        <div class="maker-layout">
+          <!-- Left Panel: Form Input -->
+          <div class="editor-panel" id="sj-form-container">
+            <form id="sj-form" onsubmit="return false;">
+              
+              <!-- Block 1: Info Dokumen -->
+              <div class="form-card">
+                <h3><i class="fa-solid fa-circle-info"></i> Detail Dokumen</h3>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="sj-no-pembayaran">No. Pembayaran <span class="required">*</span></label>
+                    <input type="text" id="sj-no-pembayaran" placeholder="Contoh: 003/24/07/2026" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="sj-date">Tanggal Dokumen <span class="required">*</span></label>
+                    <input type="text" id="sj-date" placeholder="Contoh: 28 Juli 2026" required>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Block 2: Daftar Barang -->
+              <div class="form-card">
+                <div class="card-header-flex">
+                  <h3><i class="fa-solid fa-boxes-stacked"></i> Daftar Barang</h3>
+                  <button type="button" class="btn btn-success btn-sm" id="sj-btn-add-row">
+                    <i class="fa-solid fa-plus"></i> Tambah Barang
+                  </button>
+                </div>
+                
+                <div class="items-editor-container">
+                  <table class="items-edit-table" id="sj-edit-table">
+                    <thead>
+                      <tr>
+                        <th>Nama Barang</th>
+                        <th width="110">Jumlah</th>
+                        <th width="130">Harga (Rp)</th>
+                        <th width="50" class="text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sj-edit-tbody">
+                      <!-- Dynamic rows will go here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Form Actions -->
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="sj-btn-reset">
+                  <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+                <button type="button" class="btn btn-primary" id="sj-btn-save">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Surat Jalan
+                </button>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- Right Panel: Live Preview -->
+          <div class="preview-panel" id="sj-preview-container">
+            <div class="preview-header-sticky">
+              <h3><i class="fa-solid fa-file-invoice"></i> Live Preview</h3>
+              <button class="btn btn-danger" id="sj-btn-download-pdf">
+                <i class="fa-solid fa-file-pdf"></i> Download PDF
+              </button>
+            </div>
+            
+            <div class="invoice-container-wrapper">
+              <!-- Pixel Perfect Target Container -->
+              <div class="invoice-paper" id="sj-render-target">
                 <!-- Content injected dynamically -->
               </div>
             </div>
